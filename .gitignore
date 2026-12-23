@@ -1,0 +1,22 @@
+# dependencies & build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# secrets: never commit real env files
+.env
+.env.*
+!.env.example
+
+# test artifacts
+playwright-report/
+test-results/
+eval/results/*.local.*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
+.idea/
