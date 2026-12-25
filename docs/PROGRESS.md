@@ -32,10 +32,12 @@ Mark items `[x]` only after they are verified by a real command or test run. Not
 
 ## Phase 3 — Commerce Backend
 
-- [ ] Restaurant search/filter/sort/paginate
-- [ ] Menu + dish search
-- [ ] Haversine ETA + city-centroid fallback
-- [ ] Cart CRUD, single-restaurant rule, versioning, paise totals
+- [x] Restaurant search/filter/sort/paginate (`GET /api/restaurants`: q, city, cuisine, price, spice presets, vegType, allergens, safeOnly, rating, ETA, openOnly, 4 sorts)
+- [x] Menu + dish search (`/api/restaurants/:id/menu` hides unsafe dishes for signed-in users and reports `hiddenUnsafeCount`; `/api/dishes`, `/api/meta`). Food queries never match on restaurant name alone ("Biryani Hub 70" is a Healthy restaurant).
+- [x] Haversine ETA + city-centroid fallback (`prep + ceil(km / DELIVERY_SPEED_KMPH × 60)`)
+- [x] Cart CRUD, single-restaurant rule, versioning, paise totals (`/api/cart`; diet/allergen/closed/out-of-city checks on add and replace; row-locked transactions)
+
+Evidence (2026-12-25): typecheck, lint, build and format:check exit 0. New suites: dish-policy + eta-hours (25 unit tests), catalog (17) and cart (12) all passed when run on their own. In full `npm test` runs on the office network, 114–116 of 117 server tests passed. The failing tests varied between runs (including the Phase 2 seed test). Each one failed with an `ErrorEvent` from `@neondatabase/serverless`, i.e. the Neon WebSocket dropped mid-query; no assertion failures. A clean full run still needs to be done off the Zscaler network.
 
 ## Phase 4 — Safety & Ordering
 

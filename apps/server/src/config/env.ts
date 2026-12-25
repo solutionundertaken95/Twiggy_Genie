@@ -33,6 +33,14 @@ const envSchema = z.object({
   BETTER_AUTH_URL: z.url({ protocol: /^https?$/ }),
   EVAL_TOKEN_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(24),
   EVAL_TOKEN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(1000).default(30),
+  // Average rider speed used for delivery ETAs (city traffic). See docs for the model.
+  DELIVERY_SPEED_KMPH: z.coerce.number().min(5).max(60).default(20),
+  // When "true", restaurants also refuse orders outside their opening hours (IST).
+  // Off by default: the dataset's is_open flag is the authoritative open/closed switch.
+  ENFORCE_OPENING_HOURS: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
   // Required from Phase 6 (Genie). Optional now so the commerce API runs without AI.
   GEMINI_API_KEY: optionalString,
   GEMINI_MODEL: optionalString,

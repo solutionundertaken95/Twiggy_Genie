@@ -10,6 +10,8 @@ import { createAuthenticate, requireAuth } from './auth/identity.js';
 import type { AppConfig } from './config/env.js';
 import type { PrismaClient } from './db/prisma.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { cartRouter } from './modules/cart/cart.routes.js';
+import { catalogRouter } from './modules/catalog/catalog.routes.js';
 import { evalRouter } from './modules/eval/eval.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { profileRouter } from './modules/profile/profile.routes.js';
@@ -75,6 +77,9 @@ export function createApp({ config, logger, prisma, auth }: AppDependencies): Ex
   app.use('/api/health', healthRouter(config, prisma));
   app.use('/api/eval', evalRouter(prisma, config));
   app.use('/api/me', authenticate, requireAuth, profileRouter(prisma));
+  app.use('/api/cart', authenticate, requireAuth, cartRouter(prisma, config));
+  // Catalogue is public; `authenticate` only personalises it when credentials are present.
+  app.use('/api', authenticate, catalogRouter(prisma, config));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

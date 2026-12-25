@@ -13,6 +13,16 @@ export const ERROR_CODES = [
   'NOT_FOUND',
   'CONFLICT',
   'RATE_LIMITED',
+  // Commerce rules (Phase 3+). Clients, MCP tools and Genie branch on these codes.
+  'PROFILE_REQUIRED',
+  'OUT_OF_DELIVERY_AREA',
+  'RESTAURANT_CLOSED',
+  'DISH_UNAVAILABLE',
+  'DIET_VIOLATION',
+  'ALLERGEN_VIOLATION',
+  'CART_RESTAURANT_CONFLICT',
+  'CART_ITEM_NOT_FOUND',
+  'INVALID_QUANTITY',
   'PAYLOAD_TOO_LARGE',
   'INTERNAL_ERROR',
 ] as const;
