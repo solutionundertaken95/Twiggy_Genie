@@ -19,7 +19,7 @@ The full plan lives in `docs/PHASE_0_PLAN.md`; progress is tracked in `docs/PROG
 ## Stack (pinned majors — verified compatible 2026-12-22)
 
 - Frontend: React 19, Vite 8, TypeScript, Tailwind 4, shadcn/ui, React Router 8, Lucide, Zustand 5, TanStack Query 5, React Hook Form, Zod 4, Motion.
-- Backend: Node ≥22, Express 5, **Prisma 7.10.x (not the 8.0 RC on `latest`)** with `@prisma/adapter-pg`, PostgreSQL (Neon), Better Auth 1.7, pino, SSE.
+- Backend: Node ≥22, Express 5, **Prisma 7.10.x (not the 8.0 RC on `latest`)** with **`@prisma/adapter-neon`** (Neon's WebSocket driver over port 443, chosen instead of `@prisma/adapter-pg` because the dev network's Zscaler proxy blocks Postgres TCP 5432), PostgreSQL (Neon), Better Auth 1.7, pino, SSE.
 - AI/MCP: `ai` 7, `@ai-sdk/google` 4, `@ai-sdk/mcp` 2 (`createMCPClient({transport:{type:'http',url,headers}})`), `@modelcontextprotocol/sdk` 1.32 (Streamable HTTP). Model comes from `GEMINI_MODEL`.
 - **TypeScript 6.0.x** (typescript-eslint requires <6.1; do not use TS 7).
 - Testing: Vitest, Supertest, Playwright, MCP Inspector, `eval/` scripts. Monorepo with npm workspaces; ESLint + Prettier; strict TS.
@@ -71,7 +71,8 @@ Server layering: `route → controller (zod parse) → service (rules + safety) 
 ## Commands
 
 Working now (Phase 1): `npm install` · `npm run dev` (shared watch + API on :4000 + web on :5173 with /api proxy) · `npm run typecheck` · `npm run lint` · `npm test` · `npm run build` · `npm run format` / `format:check` · `npm start` (built API).
-Planned: `npm run db:migrate` · `npm run db:seed` (Phase 2) · `npm run eval` (Phase 9).
+Database (Phase 2): `npm run db:check` (connectivity + migration status, no secrets printed) · `npm run db:migrate [-- --target test]` (applies prisma/migrations over WebSocket, writes Prisma-compatible `_prisma_migrations` rows) · `npm run db:seed [-- --target test]` (idempotent) · `npm run db:migrate:new -w @twiggy/server -- <name>` (authors a migration with `prisma migrate dev` against Prisma's local `prisma dev` DB on localhost:51214/51215) · `npm run db:migrate:deploy -w @twiggy/server` (plain `prisma migrate deploy` for CI/Railway).
+Server tests run against the Neon **test** branch (`TEST_DATABASE_URL`); global setup migrates, seeds if needed and TRUNCATEs user data, and refuses to run if it points at the dev branch. Planned: `npm run eval` (Phase 9).
 
 ## Environment & tooling notes
 
@@ -79,6 +80,9 @@ Planned: `npm run db:migrate` · `npm run db:seed` (Phase 2) · `npm run eval` (
 - `@twiggy/shared` compiles to `dist/`; root scripts build it first. ESM + `NodeNext` on the server means relative imports end in `.js`.
 - shadcn/ui components live in `apps/web/src/components/ui` and use shadcn's own `cn` package. Add more with `npx shadcn@latest add <name>` from `apps/web`.
 - Request logs record only id/method/url/status/duration; headers are never logged.
+- Prisma client is generated into `apps/server/src/generated/prisma` (git-ignored); build/typecheck/test run `prisma generate` first. Import from `../generated/prisma/client.js`.
+- `.gitattributes` forces LF: migration checksums are SHA-256 of the file bytes, so line-ending changes would break them.
+- Auth: Better Auth is mounted at `/api/auth/*splat` BEFORE `express.json()`. `createAuthenticate` resolves identity from `Bearer tg_…` (hashed McpAccessToken) or the session cookie; an invalid bearer never falls back to the cookie.
 
 ## Conventions
 

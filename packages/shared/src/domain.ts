@@ -18,6 +18,17 @@ export const ALLERGENS = [
 export const allergenSchema = z.enum(ALLERGENS);
 export type Allergen = z.infer<typeof allergenSchema>;
 
+/** Human-readable allergen names for the UI. */
+export const ALLERGEN_LABELS: Record<Allergen, string> = {
+  peanut: 'Peanut',
+  tree_nut: 'Tree nuts',
+  dairy: 'Dairy',
+  gluten: 'Gluten',
+  soy: 'Soy',
+  egg: 'Egg',
+  shellfish: 'Shellfish',
+};
+
 /** Dish classification from the dataset (`veg_type`). */
 export const VEG_TYPES = ['veg', 'egg', 'nonveg'] as const;
 export const vegTypeSchema = z.enum(VEG_TYPES);

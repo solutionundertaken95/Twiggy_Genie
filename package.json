@@ -19,7 +19,10 @@
     "test": "npm run build:shared && npm run test --workspaces --if-present",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "start": "npm run start -w @twiggy/server"
+    "start": "npm run start -w @twiggy/server",
+    "db:check": "npm run db:check -w @twiggy/server",
+    "db:migrate": "npm run db:migrate -w @twiggy/server --",
+    "db:seed": "npm run db:seed -w @twiggy/server --"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

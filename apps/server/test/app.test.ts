@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createTestApp } from './helpers.js';
 
 describe('GET /api/health', () => {
-  it('reports the service as healthy in the standard envelope', async () => {
+  it('reports the service and database as healthy in the standard envelope', async () => {
     const { app } = createTestApp();
     const res = await request(app).get('/api/health').expect(200);
 

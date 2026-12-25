@@ -22,12 +22,13 @@ Mark items `[x]` only after they are verified by a real command or test run. Not
 
 ## Phase 2 — Database & Auth
 
-- [ ] Prisma 7 schema + migrations on Neon
-- [ ] Idempotent seed with asserted counts (120 / 3000 / 7 allergens)
-- [ ] Better Auth email/password, sessions, protected routes
-- [ ] Profile, addresses, diet/allergens/budget/preferences
-- [ ] `POST /api/eval/token` + contract test
-- [ ] Bearer token service (hashed, expiring) + isolation tests
+- [x] Prisma 7.10 schema (21 models) + init migration with hand-written CHECK constraints; applied to Neon dev + test over WebSocket (`npm run db:migrate`), re-run is a no-op; `prisma migrate diff` reports no drift
+- [x] Idempotent seed: 120 restaurants / 3000 dishes / 7 allergens / 3133 dish-allergen links, verified against the dataset on every run; run twice on dev with identical counts; injection detector flags exactly R007, R023, R041, R058, R077, R096, R111, R118
+- [x] Better Auth email/password (scrypt hashes, HttpOnly SameSite=Lax cookie, 7-day sessions, sign-out) — auth tests
+- [x] Profile onboarding/updates (normalised city/diet/allergens, budget in paise, profileVersion bump on safety changes) + address CRUD (one default, coordinates must be inside the city)
+- [x] `POST /api/eval/token` returns exactly `{ token }`; fresh isolated user per call; rate-limited; verified by tests and by curl against the built server on Neon dev
+- [x] Hashed, expiring, revocable bearer tokens; identity only from cookie/bearer; isolation tests (other users' data → 404)
+- [x] Acceptance (2026-12-23): typecheck, lint, test (81 tests: shared 12, server 63, web 6), build, format:check all exit 0; 3 deliberate bugs planted to check the tests (eval response shape, address ownership, profileVersion), each caught by a failing test
 
 ## Phase 3 — Commerce Backend
 

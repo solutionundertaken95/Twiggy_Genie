@@ -1,5 +1,7 @@
 import { createApp } from './app.js';
+import { createAuth } from './auth/auth.js';
 import { EnvValidationError, loadConfig } from './config/env.js';
+import { createPrisma } from './db/prisma.js';
 import { createLogger } from './lib/logger.js';
 
 function main(): void {
@@ -16,7 +18,9 @@ function main(): void {
   }
 
   const logger = createLogger(config);
-  const app = createApp({ config, logger });
+  const prisma = createPrisma(config.DATABASE_URL);
+  const auth = createAuth(prisma, config);
+  const app = createApp({ config, logger, prisma, auth });
 
   const server = app.listen(config.PORT, () => {
     logger.info(
@@ -28,7 +32,9 @@ function main(): void {
   // Graceful shutdown: stop accepting connections, let in-flight requests finish.
   const shutdown = (signal: string) => {
     logger.info({ signal }, 'Shutting down');
-    server.close(() => process.exit(0));
+    server.close(() => {
+      void prisma.$disconnect().finally(() => process.exit(0));
+    });
     setTimeout(() => process.exit(1), 10_000).unref();
   };
   process.on('SIGTERM', () => shutdown('SIGTERM'));

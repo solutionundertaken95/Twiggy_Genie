@@ -4,25 +4,34 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
+import { toNodeHandler } from 'better-auth/node';
+import type { Auth } from './auth/auth.js';
+import { createAuthenticate, requireAuth } from './auth/identity.js';
 import type { AppConfig } from './config/env.js';
+import type { PrismaClient } from './db/prisma.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { evalRouter } from './modules/eval/eval.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { profileRouter } from './modules/profile/profile.routes.js';
 
 const REQUEST_ID_PATTERN = /^[\w-]{8,64}$/;
 
 export interface AppDependencies {
   config: AppConfig;
   logger: Logger;
+  prisma: PrismaClient;
+  auth: Auth;
 }
 
 /**
  * Builds the Express application without starting it, so tests can drive it with
  * supertest and index.ts can attach it to a real HTTP server.
  *
- * Middleware order matters: security headers → CORS → request logging → body parsing
- * → routes → 404 → error handler (always last).
+ * Middleware order matters: security headers → CORS → request logging → Better Auth
+ * (it parses its own bodies, so it goes BEFORE express.json) → body parsing → routes
+ * → 404 → error handler (always last).
  */
-export function createApp({ config, logger }: AppDependencies): Express {
+export function createApp({ config, logger, prisma, auth }: AppDependencies): Express {
   const app = express();
 
   // Railway terminates TLS at a proxy; trust exactly one hop so req.ip is the real client.
@@ -58,9 +67,14 @@ export function createApp({ config, logger }: AppDependencies): Express {
       },
     }),
   );
+  app.all('/api/auth/*splat', toNodeHandler(auth));
   app.use(express.json({ limit: '100kb' }));
 
-  app.use('/api/health', healthRouter(config));
+  const authenticate = createAuthenticate(prisma, auth);
+
+  app.use('/api/health', healthRouter(config, prisma));
+  app.use('/api/eval', evalRouter(prisma, config));
+  app.use('/api/me', authenticate, requireAuth, profileRouter(prisma));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

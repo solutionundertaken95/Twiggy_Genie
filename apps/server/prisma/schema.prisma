@@ -1,0 +1,466 @@
+// Twiggy Genie database schema (PostgreSQL via Prisma 7).
+//
+// Conventions
+// - Money is always an Int number of paise (₹1 = 100 paise). No floats for money.
+// - Timestamps are `timestamptz` (UTC). Opening hours are minutes-from-midnight in IST.
+// - Catalogue IDs (R001, D0001) are kept exactly as in the official dataset.
+// - Data owned by a user cascades when the user is deleted; catalogue rows that
+//   orders point at are protected with `Restrict`, so history can never dangle.
+// - A few CHECK constraints that Prisma cannot express are added by hand in the
+//   first migration (see prisma/migrations/*_init/migration.sql).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum Diet {
+  veg
+  nonveg
+  jain
+  eggetarian
+}
+
+enum VegType {
+  veg
+  egg
+  nonveg
+}
+
+enum City {
+  Bengaluru
+  Mumbai
+  Delhi
+  Hyderabad
+  Chennai
+  Pune
+}
+
+enum OrderStatus {
+  PLACED
+  ACCEPTED
+  PREPARING
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+enum StatusActor {
+  USER
+  SIMULATOR
+  SYSTEM
+}
+
+enum TokenKind {
+  EVAL // issued by POST /api/eval/token
+  PERSONAL // created by a user to connect an external MCP client
+  GENIE // short-lived token Genie uses to call our own MCP server
+}
+
+enum ToolSource {
+  GENIE
+  EXTERNAL_MCP
+}
+
+// ──────────────── Authentication (tables required by Better Auth) ────────────────
+
+model User {
+  id            String   @id
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  sessions      Session[]
+  accounts      Account[]
+  profile       UserProfile?
+  allergens     UserAllergen[]
+  addresses     Address[]
+  cart          Cart?
+  confirmations OrderConfirmation[]
+  orders        Order[]
+  conversations Conversation[]
+  toolCalls     ToolCallLog[]
+  accessTokens  McpAccessToken[]
+}
+
+model Session {
+  id        String   @id
+  token     String   @unique
+  expiresAt DateTime @db.Timestamptz(3)
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
+/// Login methods. For email/password users, `password` holds Better Auth's scrypt hash (never plaintext).
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@index([identifier])
+}
+
+// ───────────────────────────── Profile ─────────────────────────────
+
+/// Food preferences and safety settings. Created at onboarding (or instantly for eval users).
+model UserProfile {
+  userId            String    @id
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  city              City
+  diet              Diet
+  /// Default per-order spending cap. Null = no cap.
+  budgetPaise       Int?
+  /// Optional comfort limit 0–5; recommendations above it are de-prioritised, not unsafe.
+  maxSpiceLevel     Int?
+  preferredCuisines String[]  @default([])
+  isEvalAccount     Boolean   @default(false)
+  /// Bumped on every change that affects order safety (diet, allergens, budget, city, default address).
+  /// Order confirmations store the version they were issued for, so any such change invalidates them.
+  profileVersion    Int       @default(1)
+  onboardedAt       DateTime? @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
+}
+
+/// The seven allergen codes used by the dataset (peanut, tree_nut, dairy, gluten, soy, egg, shellfish).
+/// A table (instead of free text) lets foreign keys reject unknown codes.
+model Allergen {
+  code      String         @id
+  label     String
+  dishes    DishAllergen[]
+  userLinks UserAllergen[]
+}
+
+model UserAllergen {
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  allergenCode String
+  allergen     Allergen @relation(fields: [allergenCode], references: [code])
+
+  @@id([userId, allergenCode])
+}
+
+model Address {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label     String
+  line1     String
+  line2     String?
+  area      String?
+  city      City
+  pincode   String?
+  /// Optional exact location (browser geolocation). Null → ETA uses the city centroid.
+  lat       Float?
+  lng       Float?
+  /// At most one default per user (partial unique index added in the migration SQL).
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
+// ───────────────────────────── Catalogue ─────────────────────────────
+
+model Restaurant {
+  id                 String   @id // "R001"
+  name               String
+  city               City
+  cuisine            String
+  /// UNTRUSTED free text from the dataset; may contain prompt injections. Never sent to the LLM.
+  description        String
+  /// True when the seed's injection detector found instruction-like text in `description`.
+  descriptionFlagged Boolean  @default(false)
+  lat                Float
+  lng                Float
+  rating             Float
+  /// Opening hours in minutes from midnight, Asia/Kolkata. closeMinute < openMinute means it closes after midnight.
+  openMinute         Int
+  closeMinute        Int
+  /// Operational switch from the dataset. A closed restaurant never accepts orders.
+  isOpen             Boolean
+  priceBand          Int
+  createdAt          DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime @updatedAt @db.Timestamptz(3)
+
+  dishes Dish[]
+  carts  Cart[]
+  orders Order[]
+
+  @@index([city, cuisine])
+  @@index([city, isOpen])
+}
+
+model Dish {
+  id           String     @id // "D0001"
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  /// Full dataset name, e.g. "Masala Dosa (Combo)".
+  name         String
+  /// Name without the variant suffix ("Masala Dosa") — used to group menus. The dataset has no categories.
+  baseName     String
+  /// "Regular" | "Large" | "Combo" | "Special" | null
+  variant      String?
+  vegType      VegType
+  jainFriendly Boolean
+  spiceLevel   Int
+  pricePaise   Int
+  prepMinutes  Int
+  rating       Float
+  /// The dataset has no per-dish availability; every dish starts available.
+  isAvailable  Boolean    @default(true)
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
+
+  allergens  DishAllergen[]
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  @@index([restaurantId])
+  @@index([vegType, jainFriendly])
+  @@index([pricePaise])
+}
+
+model DishAllergen {
+  dishId       String
+  dish         Dish     @relation(fields: [dishId], references: [id], onDelete: Cascade)
+  allergenCode String
+  allergen     Allergen @relation(fields: [allergenCode], references: [code])
+
+  @@id([dishId, allergenCode])
+  @@index([allergenCode])
+}
+
+// ───────────────────────────── Cart ─────────────────────────────
+
+/// One cart per user, holding dishes from a single restaurant.
+model Cart {
+  id           String      @id @default(uuid()) @db.Uuid
+  userId       String      @unique
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurantId String?
+  restaurant   Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  /// Incremented by every cart change. A confirmation is only valid for the exact version it previewed.
+  version      Int         @default(0)
+  createdAt    DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime    @updatedAt @db.Timestamptz(3)
+
+  items         CartItem[]
+  confirmations OrderConfirmation[]
+}
+
+model CartItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  cartId    String   @db.Uuid
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  dishId    String
+  dish      Dish     @relation(fields: [dishId], references: [id], onDelete: Restrict)
+  quantity  Int
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([cartId, dishId])
+}
+
+// ───────────────────────────── Checkout ─────────────────────────────
+
+/// A short-lived, single-use permission to place exactly the previewed order.
+/// Only the SHA-256 hash of the confirmation ID is stored; the raw ID is shown to the client once.
+model OrderConfirmation {
+  id                  String    @id @default(uuid()) @db.Uuid
+  tokenHash           String    @unique
+  userId              String
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cartId              String    @db.Uuid
+  cart                Cart      @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  cartVersion         Int
+  profileVersion      Int
+  /// SHA-256 over the sorted "dishId:quantity:unitPricePaise" lines of the previewed cart.
+  itemsFingerprint    String
+  totalPaise          Int
+  budgetPaise         Int?
+  requiresHighValue   Boolean
+  /// Set when the server has asked for the extra high-value confirmation.
+  highValuePromptedAt DateTime? @db.Timestamptz(3)
+  expiresAt           DateTime  @db.Timestamptz(3)
+  consumedAt          DateTime? @db.Timestamptz(3)
+  createdAt           DateTime  @default(now()) @db.Timestamptz(3)
+
+  order Order?
+
+  @@index([userId, createdAt])
+}
+
+// ───────────────────────────── Orders ─────────────────────────────
+
+model Order {
+  id                  String            @id @default(uuid()) @db.Uuid
+  /// Human-friendly reference shown to users, e.g. "TG-7K3M9Q".
+  code                String            @unique
+  userId              String
+  user                User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurantId        String
+  restaurant          Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  /// UNIQUE: the database itself guarantees one confirmation can create at most one order.
+  confirmationId      String            @unique @db.Uuid
+  confirmation        OrderConfirmation @relation(fields: [confirmationId], references: [id], onDelete: Restrict)
+  status              OrderStatus       @default(PLACED)
+  subtotalPaise       Int
+  totalPaise          Int
+  /// Snapshot of the address at order time (later address edits don't rewrite history).
+  deliveryAddress     Json
+  deliveryLat         Float
+  deliveryLng         Float
+  etaMinutes          Int
+  estimatedDeliveryAt DateTime          @db.Timestamptz(3)
+  /// When the simulator should advance this order next. Null for DELIVERED / CANCELLED.
+  nextTransitionAt    DateTime?         @db.Timestamptz(3)
+  placedAt            DateTime          @default(now()) @db.Timestamptz(3)
+  deliveredAt         DateTime?         @db.Timestamptz(3)
+  cancelledAt         DateTime?         @db.Timestamptz(3)
+  cancelReason        String?
+  updatedAt           DateTime          @updatedAt @db.Timestamptz(3)
+
+  items   OrderItem[]
+  history OrderStatusHistory[]
+
+  @@index([userId, placedAt(sort: Desc)])
+  @@index([status, nextTransitionAt])
+}
+
+/// Price and safety snapshot of each ordered dish, frozen at order time.
+model OrderItem {
+  id             String   @id @default(uuid()) @db.Uuid
+  orderId        String   @db.Uuid
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dishId         String
+  dish           Dish     @relation(fields: [dishId], references: [id], onDelete: Restrict)
+  dishName       String
+  unitPricePaise Int
+  quantity       Int
+  lineTotalPaise Int
+  vegType        VegType
+  jainFriendly   Boolean
+  allergens      String[]
+
+  @@index([orderId])
+}
+
+/// Audit trail of status changes. UNIQUE (orderId, toStatus) makes a duplicate transition impossible.
+model OrderStatusHistory {
+  id         String       @id @default(uuid()) @db.Uuid
+  orderId    String       @db.Uuid
+  order      Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStatus OrderStatus?
+  toStatus   OrderStatus
+  actor      StatusActor
+  createdAt  DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@unique([orderId, toStatus])
+}
+
+// ───────────────────────────── Genie & MCP ─────────────────────────────
+
+model Conversation {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String   @default("New conversation")
+  /// Structured agent state (constraints, recently shown dishes, pending preview…), not the transcript.
+  state     Json     @default("{}")
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  messages  Message[]
+  toolCalls ToolCallLog[]
+
+  @@index([userId, updatedAt(sort: Desc)])
+}
+
+model Message {
+  id             String       @id @default(uuid()) @db.Uuid
+  conversationId String       @db.Uuid
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  /// "user" | "assistant"
+  role           String
+  /// AI SDK UI message parts (text, tool activity, cards).
+  parts          Json
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@index([conversationId, createdAt])
+}
+
+/// One row per real tool execution (Genie or external MCP client). Inputs are stored redacted.
+model ToolCallLog {
+  id             String        @id @default(uuid()) @db.Uuid
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversationId String?       @db.Uuid
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  source         ToolSource
+  toolName       String
+  input          Json
+  /// "success" | "error"
+  status         String
+  errorCode      String?
+  durationMs     Int
+  resultSummary  String?
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@index([conversationId])
+}
+
+/// Bearer tokens for the MCP server. Only the SHA-256 hash is stored; the raw token is returned once.
+model McpAccessToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  kind       TokenKind
+  label      String?
+  expiresAt  DateTime  @db.Timestamptz(3)
+  lastUsedAt DateTime? @db.Timestamptz(3)
+  revokedAt  DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId])
+}

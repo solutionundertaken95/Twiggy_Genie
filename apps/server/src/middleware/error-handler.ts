@@ -1,6 +1,7 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { ZodError } from 'zod';
 import type { ApiErrorBody } from '@twiggy/shared';
+import { Prisma } from '../generated/prisma/client.js';
 import { AppError, notFound } from '../lib/errors.js';
 
 /** Errors thrown by express.json() carry an HTTP status and a `type`. */
@@ -39,6 +40,10 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, _next)
         })),
       },
     };
+  } else if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+    // Unique constraint violation (e.g. a duplicate created by a race). Never expose the SQL details.
+    status = 409;
+    body = { error: { code: 'CONFLICT', message: 'That conflicts with existing data' } };
   } else if (isBodyParserError(err) && err.type === 'entity.parse.failed') {
     status = 400;
     body = { error: { code: 'INVALID_JSON', message: 'Request body is not valid JSON' } };

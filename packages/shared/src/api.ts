@@ -31,7 +31,9 @@ export interface ApiSuccess<T> {
 }
 
 export interface HealthStatus {
-  status: 'ok';
+  /** "degraded" when a dependency (the database) is unreachable. */
+  status: 'ok' | 'degraded';
+  checks: { database: 'up' | 'down' };
   service: string;
   version: string;
   environment: string;

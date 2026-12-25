@@ -25,6 +25,14 @@ const envSchema = z.object({
         .filter(Boolean),
     )
     .pipe(z.array(z.url({ protocol: /^https?$/ })).min(1)),
+  // Neon pooled connection string used by the running app (WebSocket driver).
+  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  // Signs session cookies. 32+ characters of randomness.
+  BETTER_AUTH_SECRET: z.string().min(32, 'must be at least 32 characters'),
+  // Public base URL of this server (http://localhost:4000 locally, the Railway URL in production).
+  BETTER_AUTH_URL: z.url({ protocol: /^https?$/ }),
+  EVAL_TOKEN_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(24),
+  EVAL_TOKEN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(1000).default(30),
   // Required from Phase 6 (Genie). Optional now so the commerce API runs without AI.
   GEMINI_API_KEY: optionalString,
   GEMINI_MODEL: optionalString,
