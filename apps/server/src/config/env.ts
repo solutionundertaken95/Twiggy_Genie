@@ -63,6 +63,8 @@ const envSchema = z.object({
     .optional()
     .or(z.literal('').transform(() => undefined)),
   GENIE_MAX_STEPS: z.coerce.number().int().min(1).max(20).default(8),
+  /** Retries per model call on 429/5xx. The eval sets 0 so every model call is counted. */
+  GENIE_MAX_RETRIES: z.coerce.number().int().min(0).max(3).default(1),
   GENIE_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(300_000).default(60_000),
   GENIE_TOOL_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(120_000).default(20_000),
   GENIE_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(1000).default(20),

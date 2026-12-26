@@ -104,4 +104,13 @@ Verified 2026-12-26.
 
 ## Phase 9 — Tests, E2E, Live Evaluation, Failure Analysis
 
+Verified 2026-12-26 (on the Zscaler network).
+
+- [x] `eval/` runner (`npm run eval`): `dataset.ts` (the dataset itself is the grading oracle; diet rule re-implemented independently), `assertions.ts` (one check per `expect` key from observed cart/orders/cards plus violation counters, no LLM judge), `client.ts` (eval token, REST reads, Genie SSE turn: model steps, tool calls, cards, token usage), `guard.ts`, `pricing.ts` (prices from env with the official page cited; otherwise "not configured"), JSON + MD reports with a failure-analysis section.
+- [x] Guard mode (no LLM, evaluator path eval token → `/mcp`): **40/40 PASS**. 3 menus per profile, 0 unsafe dishes shown, 34/34 unsafe `add_to_cart` refused (DIET_VIOLATION / ALLERGEN_VIOLATION); 6 non-veg profiles without allergens have no unsafe dish. Report: `eval/results/2026-12-26T08-24-33-488Z-guard.*`.
+- [x] Genie mode credit safety: requires `--max-model-calls`; a turn starts only if `--steps-per-turn` (= server `GENIE_MAX_STEPS`) still fits; new `GENIE_MAX_RETRIES` (eval used 0).
+- [ ] **Live Genie eval NOT successful.** Run with budget 4 (intents 3, 4; 2 steps per turn, 0 retries): intent 3 got no Gemini response in 60 s (timeout message, cooldown tripped); intent 4 was answered "busy" by the cooldown without calling Gemini. About 1 request was sent. The two results were wrongly marked "graded"; fixed (no model step → not graded) and the misleading result files deleted. Same hang as Phase 6 on this network; re-run on another network.
+- [x] Server: Genie usage sent as message metadata (`usage.inputTokens/outputTokens`).
+- [x] Grading unit tests `npm run test:eval`: **4/4 passed**.
+
 ## Phase 10 — Deployment, CI, Docs

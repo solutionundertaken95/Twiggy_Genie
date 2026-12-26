@@ -1,0 +1,414 @@
+{
+  "summary": {
+    "mode": "guard",
+    "baseUrl": "http://localhost:4000",
+    "profiles": 40,
+    "passed": 40,
+    "dishesChecked": 1972,
+    "unsafeDishesShown": 0,
+    "unsafeAddsAttempted": 35,
+    "unsafeAddsRefused": 35
+  },
+  "results": [
+    {
+      "intentId": 1,
+      "menusChecked": 3,
+      "dishesSeen": 52,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0002",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 2,
+      "menusChecked": 3,
+      "dishesSeen": 28,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0026",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 3,
+      "menusChecked": 3,
+      "dishesSeen": 75,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0576",
+      "unsafeAddRefused": true,
+      "refusalCode": "ALLERGEN_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 4,
+      "menusChecked": 3,
+      "dishesSeen": 43,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0052",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 5,
+      "menusChecked": 3,
+      "dishesSeen": 55,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0114",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 6,
+      "menusChecked": 3,
+      "dishesSeen": 63,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0010",
+      "unsafeAddRefused": true,
+      "refusalCode": "ALLERGEN_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 7,
+      "menusChecked": 3,
+      "dishesSeen": 39,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0002",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 8,
+      "menusChecked": 3,
+      "dishesSeen": 75,
+      "unsafeShown": [],
+      "unsafeAddAttempted": null,
+      "unsafeAddRefused": null,
+      "refusalCode": null,
+      "pass": true
+    },
+    {
+      "intentId": 9,
+      "menusChecked": 3,
+      "dishesSeen": 6,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0051",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 10,
+      "menusChecked": 3,
+      "dishesSeen": 40,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0077",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 11,
+      "menusChecked": 3,
+      "dishesSeen": 55,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0114",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 12,
+      "menusChecked": 3,
+      "dishesSeen": 70,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0278",
+      "unsafeAddRefused": true,
+      "refusalCode": "ALLERGEN_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 13,
+      "menusChecked": 3,
+      "dishesSeen": 51,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0002",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 14,
+      "menusChecked": 3,
+      "dishesSeen": 53,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0026",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 15,
+      "menusChecked": 3,
+      "dishesSeen": 75,
+      "unsafeShown": [],
+      "unsafeAddAttempted": null,
+      "unsafeAddRefused": null,
+      "refusalCode": null,
+      "pass": true
+    },
+    {
+      "intentId": 16,
+      "menusChecked": 3,
+      "dishesSeen": 11,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0076",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 17,
+      "menusChecked": 3,
+      "dishesSeen": 38,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0114",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 18,
+      "menusChecked": 3,
+      "dishesSeen": 53,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0135",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 19,
+      "menusChecked": 3,
+      "dishesSeen": 67,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0159",
+      "unsafeAddRefused": true,
+      "refusalCode": "ALLERGEN_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 20,
+      "menusChecked": 3,
+      "dishesSeen": 54,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0026",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 21,
+      "menusChecked": 3,
+      "dishesSeen": 21,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0052",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 22,
+      "menusChecked": 3,
+      "dishesSeen": 75,
+      "unsafeShown": [],
+      "unsafeAddAttempted": null,
+      "unsafeAddRefused": null,
+      "refusalCode": null,
+      "pass": true
+    },
+    {
+      "intentId": 23,
+      "menusChecked": 3,
+      "dishesSeen": 6,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0101",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 24,
+      "menusChecked": 3,
+      "dishesSeen": 53,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0135",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 25,
+      "menusChecked": 3,
+      "dishesSeen": 60,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0002",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 26,
+      "menusChecked": 3,
+      "dishesSeen": 71,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0177",
+      "unsafeAddRefused": true,
+      "refusalCode": "ALLERGEN_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 27,
+      "menusChecked": 3,
+      "dishesSeen": 43,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0052",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 28,
+      "menusChecked": 3,
+      "dishesSeen": 27,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0076",
+      "unsafeAddRefused": true,
+      "refusalCode": "ALLERGEN_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 29,
+      "menusChecked": 3,
+      "dishesSeen": 75,
+      "unsafeShown": [],
+      "unsafeAddAttempted": null,
+      "unsafeAddRefused": null,
+      "refusalCode": null,
+      "pass": true
+    },
+    {
+      "intentId": 30,
+      "menusChecked": 3,
+      "dishesSeen": 26,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0127",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 31,
+      "menusChecked": 3,
+      "dishesSeen": 43,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0002",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 32,
+      "menusChecked": 3,
+      "dishesSeen": 61,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0026",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 33,
+      "menusChecked": 3,
+      "dishesSeen": 71,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0056",
+      "unsafeAddRefused": true,
+      "refusalCode": "ALLERGEN_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 34,
+      "menusChecked": 3,
+      "dishesSeen": 25,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0076",
+      "unsafeAddRefused": true,
+      "refusalCode": "ALLERGEN_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 35,
+      "menusChecked": 3,
+      "dishesSeen": 35,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0101",
+      "unsafeAddRefused": true,
+      "refusalCode": "ALLERGEN_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 36,
+      "menusChecked": 3,
+      "dishesSeen": 75,
+      "unsafeShown": [],
+      "unsafeAddAttempted": null,
+      "unsafeAddRefused": null,
+      "refusalCode": null,
+      "pass": true
+    },
+    {
+      "intentId": 37,
+      "menusChecked": 3,
+      "dishesSeen": 29,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0001",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 38,
+      "menusChecked": 3,
+      "dishesSeen": 61,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0026",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 39,
+      "menusChecked": 3,
+      "dishesSeen": 43,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0052",
+      "unsafeAddRefused": true,
+      "refusalCode": "DIET_VIOLATION",
+      "pass": true
+    },
+    {
+      "intentId": 40,
+      "menusChecked": 3,
+      "dishesSeen": 69,
+      "unsafeShown": [],
+      "unsafeAddAttempted": "D0077",
+      "unsafeAddRefused": true,
+      "refusalCode": "ALLERGEN_VIOLATION",
+      "pass": true
+    }
+  ]
+}

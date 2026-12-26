@@ -23,7 +23,9 @@
     "db:check": "npm run db:check -w @twiggy/server",
     "db:migrate": "npm run db:migrate -w @twiggy/server --",
     "db:seed": "npm run db:seed -w @twiggy/server --",
-    "e2e": "playwright test -c e2e"
+    "e2e": "playwright test -c e2e",
+    "eval": "tsx eval/run-eval.ts",
+    "test:eval": "vitest run --dir eval"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

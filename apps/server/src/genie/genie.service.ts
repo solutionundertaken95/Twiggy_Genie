@@ -26,7 +26,7 @@ import { buildGenieTools, rememberPreview, toOutcome } from './tools.js';
 
 export type GenieConfig = Pick<
   AppConfig,
-  'GENIE_MAX_STEPS' | 'GENIE_TIMEOUT_MS' | 'GENIE_TOOL_TIMEOUT_MS'
+  'GENIE_MAX_STEPS' | 'GENIE_MAX_RETRIES' | 'GENIE_TIMEOUT_MS' | 'GENIE_TOOL_TIMEOUT_MS'
 >;
 
 export interface GenieDependencies {
@@ -294,14 +294,24 @@ export async function runGenieTurn(
         }),
         tools,
         stopWhen: stepCountIs(config.GENIE_MAX_STEPS),
-        // One retry for a transient 429/5xx; more retries mostly burn quota during an outage.
-        maxRetries: 1,
+        // Default one retry for a transient 429/5xx; more retries mostly burn quota during an outage.
+        maxRetries: config.GENIE_MAX_RETRIES,
         abortSignal: deadline,
         timeout: { toolMs: config.GENIE_TOOL_TIMEOUT_MS },
       });
       writer.merge(
         result.toUIMessageStream({
           sendStart: false,
+          // Token usage for the whole turn, so the eval can report cost without server logs.
+          messageMetadata: ({ part }) =>
+            part.type === 'finish'
+              ? {
+                  usage: {
+                    inputTokens: part.totalUsage.inputTokens ?? null,
+                    outputTokens: part.totalUsage.outputTokens ?? null,
+                  },
+                }
+              : undefined,
           onError: (error) => {
             modelFailed = true;
             if (isProviderUnavailable(error)) deps.cooldown.trip();
