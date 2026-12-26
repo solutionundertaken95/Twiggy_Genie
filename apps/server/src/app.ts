@@ -14,6 +14,7 @@ import { cartRouter } from './modules/cart/cart.routes.js';
 import { catalogRouter } from './modules/catalog/catalog.routes.js';
 import { evalRouter } from './modules/eval/eval.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { checkoutRouter, ordersRouter } from './modules/orders/orders.routes.js';
 import { profileRouter } from './modules/profile/profile.routes.js';
 
 const REQUEST_ID_PATTERN = /^[\w-]{8,64}$/;
@@ -78,6 +79,8 @@ export function createApp({ config, logger, prisma, auth }: AppDependencies): Ex
   app.use('/api/eval', evalRouter(prisma, config));
   app.use('/api/me', authenticate, requireAuth, profileRouter(prisma));
   app.use('/api/cart', authenticate, requireAuth, cartRouter(prisma, config));
+  app.use('/api/checkout', authenticate, requireAuth, checkoutRouter(prisma, config));
+  app.use('/api/orders', authenticate, requireAuth, ordersRouter(prisma, config));
   // Catalogue is public; `authenticate` only personalises it when credentials are present.
   app.use('/api', authenticate, catalogRouter(prisma, config));
 

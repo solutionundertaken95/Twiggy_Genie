@@ -41,6 +41,18 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((value) => value === 'true'),
+  // How long an order preview's confirmation id stays valid.
+  CONFIRMATION_TTL_SECONDS: z.coerce.number().int().min(30).max(3600).default(300),
+  // Order status simulator: on/off, how often it checks, and how long each stage lasts.
+  SIMULATOR_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
+  SIMULATOR_TICK_MS: z.coerce.number().int().min(250).max(60_000).default(2000),
+  ORDER_ACCEPT_AFTER_SECONDS: z.coerce.number().int().min(1).default(10),
+  ORDER_PREPARE_AFTER_SECONDS: z.coerce.number().int().min(1).default(20),
+  ORDER_DISPATCH_AFTER_SECONDS: z.coerce.number().int().min(1).default(40),
+  ORDER_DELIVER_AFTER_SECONDS: z.coerce.number().int().min(1).default(40),
   // Required from Phase 6 (Genie). Optional now so the commerce API runs without AI.
   GEMINI_API_KEY: optionalString,
   GEMINI_MODEL: optionalString,

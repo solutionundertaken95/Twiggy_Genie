@@ -15,6 +15,8 @@ export const addCartItemSchema = z
     quantity: quantity.default(1),
     /** Must be true to empty a cart that holds another restaurant's dishes. */
     replaceCart: z.boolean().default(false),
+    /** Must be true (after the user explicitly agreed) to go over the budget. */
+    allowOverBudget: z.boolean().default(false),
   })
   .strict();
 export type AddCartItemInput = z.infer<typeof addCartItemSchema>;
@@ -22,11 +24,16 @@ export type AddCartItemInput = z.infer<typeof addCartItemSchema>;
 export const updateCartItemSchema = z
   .object({
     quantity: z.number().int('Quantity must be a whole number').min(0).max(MAX_ITEM_QUANTITY),
+    allowOverBudget: z.boolean().default(false),
   })
   .strict();
 
 export const replaceCartItemSchema = z
-  .object({ newDishId: dishId, quantity: quantity.optional() })
+  .object({
+    newDishId: dishId,
+    quantity: quantity.optional(),
+    allowOverBudget: z.boolean().default(false),
+  })
   .strict();
 
 export interface CartItemDto {

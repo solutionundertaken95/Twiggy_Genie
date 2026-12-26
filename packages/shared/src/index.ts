@@ -6,3 +6,4 @@ export * from './schemas.js';
 export * from './dto.js';
 export * from './catalog.js';
 export * from './cart.js';
+export * from './orders.js';

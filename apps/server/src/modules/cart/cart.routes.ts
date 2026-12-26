@@ -39,8 +39,15 @@ export function cartRouter(prisma: PrismaClient, config: CatalogConfig): Router 
 
   router.patch('/items/:dishId', async (req, res) => {
     const userId = currentUserId(req);
-    const { quantity } = updateCartItemSchema.parse(req.body ?? {});
-    await cart.updateItemQuantity(prisma, userId, dishIdParam(req.params.dishId), quantity, config);
+    const { quantity, allowOverBudget } = updateCartItemSchema.parse(req.body ?? {});
+    await cart.updateItemQuantity(
+      prisma,
+      userId,
+      dishIdParam(req.params.dishId),
+      quantity,
+      config,
+      allowOverBudget,
+    );
     res.json({ data: await cart.getCart(prisma, userId, config) });
   });
 
@@ -52,7 +59,7 @@ export function cartRouter(prisma: PrismaClient, config: CatalogConfig): Router 
 
   router.post('/items/:dishId/replace', async (req, res) => {
     const userId = currentUserId(req);
-    const { newDishId, quantity } = replaceCartItemSchema.parse(req.body ?? {});
+    const { newDishId, quantity, allowOverBudget } = replaceCartItemSchema.parse(req.body ?? {});
     await cart.replaceItem(
       prisma,
       userId,
@@ -60,6 +67,7 @@ export function cartRouter(prisma: PrismaClient, config: CatalogConfig): Router 
       newDishId,
       quantity,
       config,
+      allowOverBudget,
     );
     res.json({ data: await cart.getCart(prisma, userId, config) });
   });

@@ -41,11 +41,13 @@ Evidence (2026-12-25): typecheck, lint, build and format:check exit 0. New suite
 
 ## Phase 4 — Safety & Ordering
 
-- [ ] Safety engine (diet, allergen, budget, availability, untrusted text)
-- [ ] Preview + confirmation (hash, TTL, binding, single use, high-value two-step)
-- [ ] Transactional placement, concurrency test
-- [ ] Cancellation, history, reorder
-- [ ] DB-backed simulator with restart recovery
+- [x] Safety engine: `safety/order-rules.ts` (area, closed, unavailable, diet, allergens; effective budget = min(profile, conversation cap)), used by cart changes, preview, placement and reorder. Over-budget cart changes and previews need `allowOverBudget`; lowering a total is always allowed.
+- [x] Preview + confirmation: `cf_` + 32 random bytes, SHA-256 stored, 5-min TTL, bound to cart version, profile version, items fingerprint and total; high-value (> ₹2,000) two-step recorded in `highValuePromptedAt`
+- [x] Transactional placement (confirmation `FOR UPDATE` → cart `FOR UPDATE` → live re-check → order + consume + clear); two concurrent placements produce exactly one order
+- [x] Cancellation (PLACED/ACCEPTED, row-locked), history (paged; id or `TG-` code; other users get 404), reorder (re-checked against the current profile, unsafe dishes skipped and reported)
+- [x] DB-backed simulator (`FOR UPDATE SKIP LOCKED`, conditional update, unique history); restart test with a fresh client picks up an overdue order
+
+Evidence (2026-12-25): typecheck, lint, build and format:check exit 0. Phase 4 suites (order-rules, orders, cart; 40 tests): 39 passed in the first run. The remaining reorder test timed out at 30 s on a slow network and passed on re-run; the per-test timeout is now 60 s. Full `npm test`: shared 12/12, web 6/6, server 144/145. The failure was the 5-way concurrent cart test, where the Neon driver logged `failHandshake`: the office proxy refused some of the 5 simultaneous new WebSocket connections. It has passed when run on its own. A clean full run off the Zscaler network is still pending.
 
 ## Phase 5 — MCP Server
 

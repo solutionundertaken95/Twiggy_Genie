@@ -220,11 +220,22 @@ describe('cart rules', () => {
     expect(cart.warnings.map((w) => w.code)).toContain('UNSAFE_ITEM');
   });
 
-  it('reports when the cart exceeds the profile budget', async () => {
+  it('rejects going over budget unless the user approved it, but always allows trimming', async () => {
     const u = await user({ diet: 'veg', city: 'Bengaluru', budget: 500 });
-    const cart = cartOf(await u.add({ dishId: vegSafe.id, quantity: 2 }).expect(201));
+    const over = await u.add({ dishId: vegSafe.id, quantity: 2 }); // 2 × ₹343 = ₹686
+    expect(over.status).toBe(422);
+    expect(over.body.error.code).toBe('BUDGET_EXCEEDED');
+    expect(cartOf(await u.get()).items).toEqual([]); // rolled back
+
+    await u.add({ dishId: vegSafe.id }).expect(201);
+    expect((await u.patch(vegSafe.id, 2)).body.error.code).toBe('BUDGET_EXCEEDED');
+
+    const cart = cartOf(await u.add({ dishId: vegSafe.id, allowOverBudget: true }).expect(201));
+    expect(cart.items[0]?.quantity).toBe(2);
     expect(cart.budget).toMatchObject({ limitRupees: 500, exceeded: true });
     expect(cart.warnings.map((w) => w.code)).toContain('OVER_BUDGET');
+    // Lowering the total is always allowed, even while still over budget.
+    await u.patch(vegSafe.id, 1).expect(200);
   });
 
   it('keeps carts isolated per user', async () => {

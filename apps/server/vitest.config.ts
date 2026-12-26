@@ -8,7 +8,8 @@ export default defineConfig({
     globalSetup: ['./test/global-setup.ts'],
     // Test files share one database, so run them one after another.
     fileParallelism: false,
-    testTimeout: 30_000,
+    // Every test talks to a remote Neon database; a busy network can make one test slow.
+    testTimeout: 60_000,
     hookTimeout: 180_000,
   },
 });
