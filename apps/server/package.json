@@ -5,18 +5,18 @@
   "type": "module",
   "description": "Twiggy Commerce API, MCP server, Genie agent and order simulator (one Express process).",
   "scripts": {
-    "dev": "tsx watch --clear-screen=false src/index.ts",
+    "dev": "prisma generate && tsx watch --clear-screen=false src/index.ts",
     "build": "prisma generate && tsc -p tsconfig.build.json",
     "start": "node dist/index.js",
     "typecheck": "prisma generate && tsc -p tsconfig.json --noEmit",
     "test": "prisma generate && vitest run",
     "db:generate": "prisma generate",
-    "db:check": "tsx scripts/db-check.ts",
-    "db:migrate": "tsx scripts/migrate.ts",
+    "db:check": "prisma generate && tsx scripts/db-check.ts",
+    "db:migrate": "prisma generate && tsx scripts/migrate.ts",
     "db:migrate:new": "tsx scripts/migrate-new.ts",
     "db:migrate:deploy": "prisma migrate deploy",
-    "db:seed": "tsx prisma/seed.ts",
-    "genie:try": "tsx scripts/genie-try.ts"
+    "db:seed": "prisma generate && tsx prisma/seed.ts",
+    "genie:try": "prisma generate && tsx scripts/genie-try.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.149",
