@@ -41,8 +41,7 @@ A small live eval (at most 8 model calls). Run it with the API started with
 npm run eval -- --mode genie --intents 1,4 --max-model-calls 8 --steps-per-turn 4
 ```
 
-If `npm run dev` hangs before "Twiggy server listening", start the API with
-`npx tsx apps/server/src/index.ts` instead. On the work laptop `tsx watch` hung under a background shell.
+`npm run dev` starts the API with Node's built-in watcher (`node --import tsx --watch`); `tsx watch` hung under `concurrently` on Windows.
 
 ---
 
