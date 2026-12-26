@@ -7,6 +7,7 @@ import { ApiStatus } from '@/components/system/api-status';
 import { Button } from '@/components/ui/button';
 import { useSession, useSignOut } from '@/features/auth/use-session';
 import { useCart } from '@/features/cart/cart-api';
+import { useLiveEvents } from '@/features/realtime/use-live-events';
 
 const NAV = [
   { to: '/restaurants', label: 'Discover', icon: Compass },
@@ -32,6 +33,8 @@ export function AppShell() {
   const signOut = useSignOut();
   const navigate = useNavigate();
   const user = session.data;
+  // Live order status and cart changes (including ones Genie makes) while signed in.
+  useLiveEvents(Boolean(user));
 
   const handleSignOut = () =>
     signOut.mutate(undefined, {

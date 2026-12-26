@@ -57,10 +57,37 @@ test('a new user signs up, sets preferences, orders, tracks and cancels', async 
   await expect(
     page.getByRole('region', { name: 'Order status' }).getByText('Placed'),
   ).toBeVisible();
+  // The simulator accepts the order after ~10 s. It must appear without a reload, well before
+  // the 30 s fallback poll, which proves the SSE push (/api/events) works end to end.
+  const acceptedStep = page
+    .getByRole('region', { name: 'Order status' })
+    .getByRole('listitem')
+    .filter({ hasText: 'Accepted' });
+  // A reached step shows the time it happened (e.g. "1:42 pm").
+  await expect(acceptedStep).toContainText(/\d{1,2}:\d{2}/, { timeout: 25_000 });
   await page.getByRole('button', { name: 'Cancel order' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel order' }).click();
   await expect(page.getByText('Order cancelled')).toBeVisible();
   await expect(
     page.getByRole('region', { name: 'Order status' }).getByText('Cancelled', { exact: true }),
   ).toBeVisible();
+});
+
+test('a user can create a personal MCP token that is shown once', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Create an account' }).click();
+  await page.getByLabel('Name').fill('Token Tester');
+  await page.getByLabel('Email').fill(`e2e-token-${Date.now()}@example.com`);
+  await page.getByLabel('Password').fill('correct-horse-battery');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByLabel('City').selectOption('Mumbai');
+  await page.getByRole('radio', { name: /^Non-vegetarian/ }).check();
+  await page.getByRole('button', { name: 'Start ordering' }).click();
+
+  await page.goto('/profile');
+  await page.getByLabel('Token name').fill('Inspector');
+  await page.getByRole('button', { name: 'Create' }).click();
+  await expect(page.getByText('this token will not be shown again')).toBeVisible();
+  await expect(page.getByText(/^tg_/)).toBeVisible();
+  await expect(page.getByText('never used')).toBeVisible();
 });

@@ -26,11 +26,14 @@ type FormValues = z.infer<typeof signInSchema>;
 /** One page for signing in and creating an account (they share the same fields). */
 export function LoginPage() {
   const [mode, setMode] = useState<Mode>('signin');
+  // Once the form is submitted, AuthForm decides where to go (sign-up → onboarding).
+  const [submitted, setSubmitted] = useState(false);
   const [params] = useSearchParams();
   const session = useSession();
   const next = safeNextPath(params.get('next'));
 
-  if (session.data) return <Navigate to={next} replace />;
+  // Already signed in when arriving here: just continue.
+  if (session.data && !submitted) return <Navigate to={next} replace />;
 
   return (
     <section className="mx-auto max-w-sm px-4 py-16">
@@ -44,7 +47,7 @@ export function LoginPage() {
       </p>
 
       {/* `key` gives each mode a fresh form, with its own validation rules. */}
-      <AuthForm key={mode} mode={mode} next={next} />
+      <AuthForm key={mode} mode={mode} next={next} onSubmitted={() => setSubmitted(true)} />
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
         {mode === 'signin' ? 'New to Twiggy?' : 'Already have an account?'}{' '}
@@ -60,7 +63,15 @@ export function LoginPage() {
   );
 }
 
-function AuthForm({ mode, next }: { mode: Mode; next: string }) {
+function AuthForm({
+  mode,
+  next,
+  onSubmitted,
+}: {
+  mode: Mode;
+  next: string;
+  onSubmitted: () => void;
+}) {
   const navigate = useNavigate();
   const signIn = useSignIn();
   const signUp = useSignUp();
@@ -72,6 +83,7 @@ function AuthForm({ mode, next }: { mode: Mode; next: string }) {
   const { errors } = form.formState;
 
   const onSubmit = form.handleSubmit((values) => {
+    onSubmitted();
     if (mode === 'signup') {
       // New accounts pick their city, diet and allergies next.
       signUp.mutate(values, {

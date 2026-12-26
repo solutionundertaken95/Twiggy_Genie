@@ -7,6 +7,8 @@ import { ConfirmDialog } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { AddressForm } from '@/features/profile/address-form';
+import { InsightsSection } from '@/features/profile/insights-section';
+import { McpTokensSection } from '@/features/profile/mcp-tokens-section';
 import { PreferencesForm } from '@/features/profile/preferences-form';
 import {
   useAddresses,
@@ -56,6 +58,8 @@ export function ProfilePage() {
       </section>
 
       {profile.data.city && <AddressesSection defaultCity={profile.data.city} />}
+      <InsightsSection />
+      <McpTokensSection />
     </div>
   );
 }

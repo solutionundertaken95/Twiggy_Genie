@@ -4,6 +4,7 @@ import {
   genieChatRequestSchema,
   type GenieConversationSummaryDto,
   type GenieStateDto,
+  type ToolTraceEntryDto,
 } from '@twiggy/shared';
 import type { UIMessage } from 'ai';
 import { currentUserId } from '../auth/identity.js';
@@ -84,6 +85,27 @@ export function genieRouter(
       })),
       state: toGenieStateDto(parseGenieState(conversation.state)),
     };
+    res.json({ data });
+  });
+
+  // "What did Genie do?": the MCP tool calls made in this conversation, oldest first.
+  router.get('/conversations/:id/trace', async (req, res) => {
+    const conversation = await findOwnedConversation(prisma, currentUserId(req), req.params.id);
+    const rows = await prisma.toolCallLog.findMany({
+      where: { conversationId: conversation.id, userId: conversation.userId },
+      orderBy: { createdAt: 'asc' },
+      take: 200,
+    });
+    const data: ToolTraceEntryDto[] = rows.map((r) => ({
+      id: r.id,
+      toolName: r.toolName,
+      status: r.status === 'error' ? 'error' : 'success',
+      errorCode: r.errorCode,
+      durationMs: r.durationMs,
+      resultSummary: r.resultSummary,
+      input: r.input, // confirmation ids were already redacted when logged
+      createdAt: r.createdAt.toISOString(),
+    }));
     res.json({ data });
   });
 

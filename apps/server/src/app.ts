@@ -7,6 +7,7 @@ import { pinoHttp } from 'pino-http';
 import { toNodeHandler } from 'better-auth/node';
 import { createGoogle } from '@ai-sdk/google';
 import type { LanguageModel } from 'ai';
+import type { RealtimeEvent } from '@twiggy/shared';
 import type { Auth } from './auth/auth.js';
 import { createAuthenticate, requireAuth } from './auth/identity.js';
 import type { AppConfig } from './config/env.js';
@@ -19,7 +20,10 @@ import { catalogRouter } from './modules/catalog/catalog.routes.js';
 import { evalRouter } from './modules/eval/eval.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { checkoutRouter, ordersRouter } from './modules/orders/orders.routes.js';
+import { mcpTokensRouter } from './modules/profile/mcp-tokens.routes.js';
 import { profileRouter } from './modules/profile/profile.routes.js';
+import { eventsRouter } from './realtime/events.routes.js';
+import { publishAfterWrite, RealtimeHub } from './realtime/hub.js';
 
 const REQUEST_ID_PATTERN = /^[\w-]{8,64}$/;
 
@@ -30,6 +34,8 @@ export interface AppDependencies {
   auth: Auth;
   /** Test hooks: a scripted model instead of Gemini, and the URL of /mcp on a random port. */
   genie?: { model?: LanguageModel | null; mcpUrl?: () => string };
+  /** Shared with the order simulator so status changes reach open browser tabs. */
+  realtime?: RealtimeHub;
 }
 
 /**
@@ -40,8 +46,39 @@ export interface AppDependencies {
  * (it parses its own bodies, so it goes BEFORE express.json) → body parsing → routes
  * → 404 → error handler (always last).
  */
-export function createApp({ config, logger, prisma, auth, genie }: AppDependencies): Express {
+const CART_UPDATED: RealtimeEvent = { type: 'cart.updated' };
+const ORDER_CHANGED: RealtimeEvent = { type: 'order.status' };
+const CART_TOOLS = new Set([
+  'add_to_cart',
+  'update_cart_item',
+  'remove_from_cart',
+  'replace_cart_item',
+  'clear_cart',
+  'reorder',
+]);
+const ORDER_TOOLS = new Set(['place_order', 'cancel_order']);
+
+/** Only MCP calls that changed the cart or an order raise an event (not searches). */
+function publishAfterMcpWrite(hub: RealtimeHub) {
+  return publishAfterWrite(hub, (req) => {
+    const body = req.body as { method?: unknown; params?: { name?: unknown } } | undefined;
+    if (body?.method !== 'tools/call' || typeof body.params?.name !== 'string') return [];
+    const tool = body.params.name;
+    if (ORDER_TOOLS.has(tool)) return [ORDER_CHANGED, CART_UPDATED];
+    return CART_TOOLS.has(tool) ? [CART_UPDATED] : [];
+  });
+}
+
+export function createApp({
+  config,
+  logger,
+  prisma,
+  auth,
+  genie,
+  realtime,
+}: AppDependencies): Express {
   const app = express();
+  const hub = realtime ?? new RealtimeHub();
 
   // Railway terminates TLS at a proxy; trust exactly one hop so req.ip is the real client.
   if (config.NODE_ENV === 'production') app.set('trust proxy', 1);
@@ -83,12 +120,28 @@ export function createApp({ config, logger, prisma, auth, genie }: AppDependenci
 
   app.use('/api/health', healthRouter(config, prisma));
   app.use('/api/eval', evalRouter(prisma, config));
+  app.use('/api/events', authenticate, requireAuth, eventsRouter(hub));
+  app.use('/api/me/mcp-tokens', authenticate, requireAuth, mcpTokensRouter(prisma));
   app.use('/api/me', authenticate, requireAuth, profileRouter(prisma));
-  app.use('/api/cart', authenticate, requireAuth, cartRouter(prisma, config));
+  app.use(
+    '/api/cart',
+    authenticate,
+    requireAuth,
+    publishAfterWrite(hub, () => [CART_UPDATED]),
+    cartRouter(prisma, config),
+  );
   app.use('/api/checkout', authenticate, requireAuth, checkoutRouter(prisma, config));
-  app.use('/api/orders', authenticate, requireAuth, ordersRouter(prisma, config));
+  app.use(
+    '/api/orders',
+    authenticate,
+    requireAuth,
+    // place / cancel / reorder: the order list and the cart may both have changed.
+    publishAfterWrite(hub, () => [ORDER_CHANGED, CART_UPDATED]),
+    ordersRouter(prisma, config),
+  );
   // MCP (Streamable HTTP, bearer only): thin adapter over the same services as the REST API.
-  app.use('/mcp', mcpRouter({ prisma, config, logger }));
+  // Changes made by Genie or an external MCP client are pushed to the user's browser too.
+  app.use('/mcp', publishAfterMcpWrite(hub), mcpRouter({ prisma, config, logger }));
   // Genie reaches commerce only through /mcp over HTTP (see genie/mcp-connection.ts).
   const genieModel =
     genie?.model !== undefined

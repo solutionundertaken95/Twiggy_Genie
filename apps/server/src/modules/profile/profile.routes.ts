@@ -4,6 +4,7 @@ import { createAddressSchema, updateAddressSchema, updateProfileSchema } from '@
 import { currentUserId } from '../../auth/identity.js';
 import type { PrismaClient } from '../../db/prisma.js';
 import { notFound } from '../../lib/errors.js';
+import { getPreferenceInsights } from './insights.service.js';
 import * as profileService from './profile.service.js';
 
 const addressIdSchema = z.uuid();
@@ -25,6 +26,11 @@ export function profileRouter(prisma: PrismaClient): Router {
   router.patch('/profile', async (req, res) => {
     const input = updateProfileSchema.parse(req.body ?? {});
     res.json({ data: await profileService.updateProfile(prisma, currentUserId(req), input) });
+  });
+
+  // Preference memory: what the user orders most, learned from their order history.
+  router.get('/insights', async (req, res) => {
+    res.json({ data: await getPreferenceInsights(prisma, currentUserId(req)) });
   });
 
   router.get('/addresses', async (req, res) => {

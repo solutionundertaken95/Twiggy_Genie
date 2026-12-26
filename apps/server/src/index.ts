@@ -3,6 +3,7 @@ import { createAuth } from './auth/auth.js';
 import { EnvValidationError, loadConfig } from './config/env.js';
 import { createPrisma } from './db/prisma.js';
 import { createLogger } from './lib/logger.js';
+import { RealtimeHub } from './realtime/hub.js';
 import { startOrderSimulator } from './simulator/order-simulator.js';
 
 function main(): void {
@@ -21,9 +22,17 @@ function main(): void {
   const logger = createLogger(config);
   const prisma = createPrisma(config.DATABASE_URL);
   const auth = createAuth(prisma, config);
-  const app = createApp({ config, logger, prisma, auth });
+  const realtime = new RealtimeHub();
+  const app = createApp({ config, logger, prisma, auth, realtime });
   const simulator = config.SIMULATOR_ENABLED
-    ? startOrderSimulator({ prisma, config, logger })
+    ? startOrderSimulator({
+        prisma,
+        config,
+        logger,
+        // Push each status change to the order owner's open browser tabs.
+        onTransition: (t) =>
+          realtime.publish(t.userId, { type: 'order.status', orderId: t.orderId, status: t.to }),
+      })
     : null;
 
   const server = app.listen(config.PORT, () => {

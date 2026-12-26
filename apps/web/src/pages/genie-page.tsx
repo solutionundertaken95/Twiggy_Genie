@@ -18,6 +18,7 @@ import {
   ToolActivity,
 } from '@/features/genie/genie-parts';
 import { useGenieChat, type GenieInput } from '@/features/genie/use-genie-chat';
+import { ToolTrace } from '@/features/genie/tool-trace';
 
 const SUGGESTIONS = [
   'Something spicy and veg under ₹300',
@@ -60,6 +61,10 @@ export function GeniePage() {
         aria-label="Chat with Genie"
         className="flex min-w-0 flex-1 flex-col rounded-xl border bg-card"
       >
+        {conversationId && (
+          // Re-read the trace after every finished turn.
+          <ToolTrace conversationId={conversationId} refreshKey={chat.messages.length} />
+        )}
         <div aria-live="polite" className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
           {chat.status === 'loading' && <LoadingState label="Loading conversation…" />}
           {chat.status !== 'loading' && chat.messages.length === 0 && (

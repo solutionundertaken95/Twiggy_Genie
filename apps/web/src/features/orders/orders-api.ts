@@ -9,7 +9,9 @@ import type {
 import { apiFetch, apiSend } from '@/lib/api';
 import { cartKey } from '@/features/cart/cart-api';
 
-const ACTIVE_POLL_MS = 3_000;
+// Status changes arrive over SSE (see use-live-events). This slow poll is only a safety net
+// for a dropped stream.
+const ACTIVE_POLL_MS = 30_000;
 
 export function useOrders(page: number) {
   return useQuery({
@@ -18,10 +20,7 @@ export function useOrders(page: number) {
   });
 }
 
-/**
- * Order tracking. Until live updates (SSE) arrive in Phase 8 we poll while the order is
- * still moving; polling stops by itself once it is delivered or cancelled.
- */
+/** Order tracking: live via SSE, plus a slow poll while the order is still moving. */
 export function useOrder(ref: string) {
   return useQuery({
     queryKey: ['order', ref],

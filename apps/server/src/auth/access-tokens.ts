@@ -31,13 +31,14 @@ export interface IssueTokenInput {
 export async function issueAccessToken(
   prisma: Pick<PrismaClient, 'mcpAccessToken'>,
   { userId, kind, ttlMs, label }: IssueTokenInput,
-): Promise<{ token: string; expiresAt: Date }> {
+): Promise<{ id: string; token: string; expiresAt: Date }> {
   const token = generateRawToken();
   const expiresAt = new Date(Date.now() + ttlMs);
-  await prisma.mcpAccessToken.create({
+  const { id } = await prisma.mcpAccessToken.create({
     data: { userId, kind, label: label ?? null, tokenHash: hashToken(token), expiresAt },
+    select: { id: true },
   });
-  return { token, expiresAt };
+  return { id, token, expiresAt };
 }
 
 export interface VerifiedToken {

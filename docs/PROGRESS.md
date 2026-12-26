@@ -88,6 +88,20 @@ Verified 2026-12-26 (on the Zscaler network).
 
 ## Phase 8 — Realtime & Good-to-have (SSE, tool trace, preference memory, reorder)
 
+Verified 2026-12-26.
+
+- [x] SSE `GET /api/events` (`src/realtime/`): an in-process `RealtimeHub` (max 5 streams per user) carries `order.status` from simulator transitions and REST place/cancel/reorder, and `cart.updated` from cart REST writes and cart/order MCP `tools/call` (so Genie's changes show live). Events are refetch hints only. The web `useLiveEvents` (EventSource) invalidates queries; order polling dropped to a 30 s fallback.
+- [x] `GET /api/me/insights` (preference memory), shown as "Your usuals" on the profile.
+- [x] `GET/POST/DELETE /api/me/mcp-tokens`: PERSONAL tokens, hash only, shown once, max 10 active, 1–90 day TTL, revoke via owner-scoped `updateMany` (another user's id → 404). Profile UI with copy-once.
+- [x] Tool trace `GET /api/genie/conversations/:id/trace` (from `ToolCallLog`, owner-only), shown as the "What did Genie do?" panel.
+- [x] Reorder: already delivered in Phases 4–7.
+- [x] Server: `test/realtime.test.ts` + `eval-token.test.ts` **23/23 passed** (hub isolation and cap, token once/list/bearer use/cross-user revoke 404/revoked → 401, empty insights, SSE 401 and live `cart.updated`, foreign trace 404).
+- [x] Web: **19/19 passed**. Playwright: **4/4 passed**, including "Accepted" appearing live within 25 s (before the 30 s fallback poll) and token creation.
+- [x] Fixed: after sign-up, the `/login` already-signed-in redirect raced ahead of onboarding when `next` was a public page.
+- [x] Root typecheck, lint, format:check, build: exit 0.
+- [ ] Full server suite not re-run (only the affected files).
+- Limitation: the hub is per process, so multi-instance deploys would need a shared bus (out of scope, no Redis).
+
 ## Phase 9 — Tests, E2E, Live Evaluation, Failure Analysis
 
 ## Phase 10 — Deployment, CI, Docs
