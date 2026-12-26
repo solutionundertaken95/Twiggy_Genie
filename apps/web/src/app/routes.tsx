@@ -3,7 +3,6 @@ import { AppShell } from '@/components/layout/app-shell';
 import { RequireAuth, RequireOnboarded } from '@/components/system/require-auth';
 import { CartPage } from '@/pages/cart-page';
 import { CheckoutPage } from '@/pages/checkout-page';
-import { GeniePage } from '@/pages/genie-page';
 import { LandingPage } from '@/pages/landing-page';
 import { LoginPage } from '@/pages/login-page';
 import { NotFoundPage } from '@/pages/not-found-page';
@@ -40,7 +39,11 @@ export const routes: RouteObject[] = [
               { path: 'checkout', element: <CheckoutPage /> },
               { path: 'orders', element: <OrdersPage /> },
               { path: 'orders/:orderRef', element: <OrderPage /> },
-              { path: 'genie/:conversationId?', element: <GeniePage /> },
+              {
+                path: 'genie/:conversationId?',
+                // Genie pulls in the AI SDK stream reader: load it only when opened.
+                lazy: () => import('@/pages/genie-page').then((m) => ({ Component: m.GeniePage })),
+              },
             ],
           },
         ],

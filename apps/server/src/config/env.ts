@@ -14,6 +14,11 @@ const optionalString = z
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65_535).default(4000),
+  /**
+   * Proxies in front of the app in production, so req.ip is the real client (rate limits).
+   * Railway alone = 1; Vercel rewrite → Railway = 2.
+   */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
   LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
   WEB_ORIGINS: z
     .string()

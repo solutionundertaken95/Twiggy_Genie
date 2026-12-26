@@ -10,6 +10,9 @@ import type { PrismaClient } from '../db/prisma.js';
  *   so JavaScript in the page can never read them.
  * - MCP clients and the evaluator use bearer tokens instead (see access-tokens.ts).
  */
+/** Set by app.ts from Express's proxy-aware req.ip (any client-sent value is overwritten). */
+export const CLIENT_IP_HEADER = 'x-twiggy-client-ip';
+
 export function createAuth(prisma: PrismaClient, config: AppConfig) {
   const isProduction = config.NODE_ENV === 'production';
   return betterAuth({
@@ -37,6 +40,8 @@ export function createAuth(prisma: PrismaClient, config: AppConfig) {
     advanced: {
       useSecureCookies: isProduction, // `Secure` flag + __Secure- prefix over HTTPS
       defaultCookieAttributes: { httpOnly: true, sameSite: 'lax' },
+      // Rate limiting keys on the client IP that app.ts resolved, not on raw X-Forwarded-For.
+      ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
     },
     telemetry: { enabled: false },
   });

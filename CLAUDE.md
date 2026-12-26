@@ -72,7 +72,8 @@ Server layering: `route → controller (zod parse) → service (rules + safety) 
 
 Working now (Phase 1): `npm install` · `npm run dev` (shared watch + API on :4000 + web on :5173 with /api proxy) · `npm run typecheck` · `npm run lint` · `npm test` · `npm run build` · `npm run format` / `format:check` · `npm start` (built API).
 Database (Phase 2): `npm run db:check` (connectivity + migration status, no secrets printed) · `npm run db:migrate [-- --target test]` (applies prisma/migrations over WebSocket, writes Prisma-compatible `_prisma_migrations` rows) · `npm run db:seed [-- --target test]` (idempotent) · `npm run db:migrate:new -w @twiggy/server -- <name>` (authors a migration with `prisma migrate dev` against Prisma's local `prisma dev` DB on localhost:51214/51215) · `npm run db:migrate:deploy -w @twiggy/server` (plain `prisma migrate deploy` for CI/Railway).
-Server tests run against the Neon **test** branch (`TEST_DATABASE_URL`); global setup migrates, seeds if needed and TRUNCATEs user data, and refuses to run if it points at the dev branch. Planned: `npm run eval` (Phase 9).
+Later phases: `npm run e2e` (Playwright, no Gemini) · `npm run eval -- --mode guard|genie` (genie mode needs `--max-model-calls`) · `npm run test:eval`. Deployment: `railway.json`, `apps/web/vercel.json`, `docs/DEPLOYMENT.md`.
+Server tests run against the Neon **test** branch (`TEST_DATABASE_URL`); global setup migrates, seeds if needed and TRUNCATEs user data, and refuses to run if it points at the dev branch.
 
 ## Environment & tooling notes
 

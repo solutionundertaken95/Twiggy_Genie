@@ -114,3 +114,14 @@ Verified 2026-12-26 (on the Zscaler network).
 - [x] Grading unit tests `npm run test:eval`: **4/4 passed**.
 
 ## Phase 10 — Deployment, CI, Docs
+
+Code and config done 2026-12-26. **Not deployed yet** (the user verifies on a personal machine first; steps in `docs/DEPLOYMENT.md`).
+
+- [x] `railway.json` (build, pre-deploy `prisma migrate deploy`, start, `/api/health` check) and `apps/web/vercel.json` (monorepo build; `/api/*` and `/mcp` rewrites to Railway, which has a **placeholder domain to replace**; SPA fallback).
+- [x] Client IP: `TRUST_PROXY_HOPS` (production) and Better Auth keyed on the `x-twiggy-client-ip` header set from `req.ip`.
+- [x] `.github/workflows/ci.yml`: typecheck, lint, format, build, web and eval tests; server tests when the `TEST_DATABASE_URL` secret is set (skipped otherwise). **Not run on GitHub yet.**
+- [x] Genie page lazy-loaded (40 kB chunk). Main chunk is still 687 kB (Vite warning).
+- [x] Docs: README.md, ARCHITECTURE.md, INTERVIEW_PREPARATION.md, docs/DEPLOYMENT.md; `.env.example` completed.
+- [x] Checks: typecheck, lint, format:check, build exit 0; web 19/19; eval grading 4/4; server auth/app/env 25/25.
+- [ ] Deployed URLs verified (health, eval token, /mcp via Inspector, streaming and SSE through the Vercel rewrite): pending deployment.
+- [ ] CI green on GitHub: pending push.

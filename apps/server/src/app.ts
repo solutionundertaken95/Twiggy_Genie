@@ -8,7 +8,7 @@ import { toNodeHandler } from 'better-auth/node';
 import { createGoogle } from '@ai-sdk/google';
 import type { LanguageModel } from 'ai';
 import type { RealtimeEvent } from '@twiggy/shared';
-import type { Auth } from './auth/auth.js';
+import { CLIENT_IP_HEADER, type Auth } from './auth/auth.js';
 import { createAuthenticate, requireAuth } from './auth/identity.js';
 import type { AppConfig } from './config/env.js';
 import type { PrismaClient } from './db/prisma.js';
@@ -80,8 +80,13 @@ export function createApp({
   const app = express();
   const hub = realtime ?? new RealtimeHub();
 
-  // Railway terminates TLS at a proxy; trust exactly one hop so req.ip is the real client.
-  if (config.NODE_ENV === 'production') app.set('trust proxy', 1);
+  // Railway (and Vercel's rewrite) sit in front of the app: trust exactly that many hops so
+  // req.ip is the real client, then hand it to Better Auth in a header only WE set.
+  if (config.NODE_ENV === 'production') app.set('trust proxy', config.TRUST_PROXY_HOPS);
+  app.use((req, _res, next) => {
+    req.headers[CLIENT_IP_HEADER] = req.ip ?? '';
+    next();
+  });
 
   app.use(helmet());
   app.use(

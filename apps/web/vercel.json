@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "cd ../.. && npm ci",
+  "buildCommand": "cd ../.. && npm run build:shared && npm run build -w @twiggy/web",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://REPLACE-WITH-RAILWAY-DOMAIN/api/:path*" },
+    { "source": "/mcp", "destination": "https://REPLACE-WITH-RAILWAY-DOMAIN/mcp" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

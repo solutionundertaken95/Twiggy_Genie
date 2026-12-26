@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Typecheck, lint, format, build, unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run build
+      - name: Web tests
+        run: npm test -w @twiggy/web
+      - name: Eval grading tests
+        run: npm run test:eval
+
+  server-tests:
+    name: Server tests (Neon test branch)
+    runs-on: ubuntu-latest
+    # The server uses Neon's WebSocket driver, so tests need a real Neon branch, not a
+    # Postgres container. Skipped (not failed) until the TEST_DATABASE_URL secret exists.
+    env:
+      TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.TEST_DATABASE_URL != ''
+      - uses: actions/setup-node@v4
+        if: env.TEST_DATABASE_URL != ''
+        with:
+          node-version: 22
+          cache: npm
+      - if: env.TEST_DATABASE_URL != ''
+        run: npm ci
+      - if: env.TEST_DATABASE_URL != ''
+        run: npm run build:shared && npm test -w @twiggy/server
+      - if: env.TEST_DATABASE_URL == ''
+        run: echo "TEST_DATABASE_URL secret not set; server tests skipped."
