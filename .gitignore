@@ -23,3 +23,6 @@ Thumbs.db
 
 # generated Prisma client (rebuilt by `prisma generate`)
 apps/server/src/generated/
+
+# Private notes, not part of the submission
+INTERVIEW_PREPARATION.md

@@ -198,7 +198,7 @@ Key rules:
 ```
 twiggy-genie/
 ├─ CLAUDE.md                     project rules for future sessions
-├─ README.md / ARCHITECTURE.md / INTERVIEW_PREPARATION.md   (Phase 10)
+├─ README.md / ARCHITECTURE.md   (Phase 10; interview notes local only)
 ├─ package.json                  npm workspaces root
 ├─ tsconfig.base.json  eslint.config.js  .prettierrc  .env.example
 ├─ .github/workflows/ci.yml

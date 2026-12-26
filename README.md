@@ -63,7 +63,6 @@ Use the token as `Authorization: Bearer <token>` on `POST /mcp`. Dataset IDs are
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): design, data flow, decisions
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): Neon + Railway + Vercel steps
-- [INTERVIEW_PREPARATION.md](INTERVIEW_PREPARATION.md): likely questions and answers
 - [docs/PROGRESS.md](docs/PROGRESS.md): phase-by-phase verified evidence
 - [docs/PHASE_0_PLAN.md](docs/PHASE_0_PLAN.md): the original plan
 

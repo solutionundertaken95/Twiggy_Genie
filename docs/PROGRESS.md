@@ -121,7 +121,14 @@ Code and config done 2026-12-26. **Not deployed yet** (the user verifies on a pe
 - [x] Client IP: `TRUST_PROXY_HOPS` (production) and Better Auth keyed on the `x-twiggy-client-ip` header set from `req.ip`.
 - [x] `.github/workflows/ci.yml`: typecheck, lint, format, build, web and eval tests; server tests when the `TEST_DATABASE_URL` secret is set (skipped otherwise). **Not run on GitHub yet.**
 - [x] Genie page lazy-loaded (40 kB chunk). Main chunk is still 687 kB (Vite warning).
-- [x] Docs: README.md, ARCHITECTURE.md, INTERVIEW_PREPARATION.md, docs/DEPLOYMENT.md; `.env.example` completed.
+- [x] Docs: README.md, ARCHITECTURE.md, docs/DEPLOYMENT.md (interview notes kept local, git-ignored); `.env.example` completed.
 - [x] Checks: typecheck, lint, format:check, build exit 0; web 19/19; eval grading 4/4; server auth/app/env 25/25.
 - [ ] Deployed URLs verified (health, eval token, /mcp via Inspector, streaming and SSE through the Vercel rewrite): pending deployment.
 - [ ] CI green on GitHub: pending push.
+
+### Post-Phase-10 fixes (2026-12-26)
+
+- [x] Fresh clone on the user's personal machine: install, `db:check`, `dev`, `npm test` and `npm run e2e` passed (reported by the user) after the fixes below.
+- [x] `prisma generate` runs before `dev` and the `db:*` scripts (the generated client is git-ignored).
+- [x] API dev runs with plain `tsx` (no watcher): `tsx watch` hung under `concurrently`, and `node --watch` restarted the API mid-request on Windows.
+- [x] `GEMINI_FALLBACK_MODEL` (`src/genie/fallback-model.ts`): a 429/5xx response, or no first response within `GENIE_FIRST_RESPONSE_MS`, moves that call to the fallback and cools the primary down. Unit tests 5/5; Genie and env server tests 57/57. The user confirmed Genie answers with `gemini-2.5-flash` as the fallback.
