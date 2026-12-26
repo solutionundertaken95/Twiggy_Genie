@@ -44,6 +44,7 @@ export interface VerifiedToken {
   tokenId: string;
   userId: string;
   kind: TokenKind;
+  label: string | null;
 }
 
 // Avoid a database write on every request: only refresh lastUsedAt once a minute.
@@ -65,5 +66,5 @@ export async function verifyAccessToken(
   if (!record.lastUsedAt || now.getTime() - record.lastUsedAt.getTime() > LAST_USED_RESOLUTION_MS) {
     await prisma.mcpAccessToken.update({ where: { id: record.id }, data: { lastUsedAt: now } });
   }
-  return { tokenId: record.id, userId: record.userId, kind: record.kind };
+  return { tokenId: record.id, userId: record.userId, kind: record.kind, label: record.label };
 }

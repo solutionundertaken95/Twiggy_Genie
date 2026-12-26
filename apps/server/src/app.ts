@@ -5,10 +5,13 @@ import helmet from 'helmet';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 import { toNodeHandler } from 'better-auth/node';
+import { createGoogle } from '@ai-sdk/google';
+import type { LanguageModel } from 'ai';
 import type { Auth } from './auth/auth.js';
 import { createAuthenticate, requireAuth } from './auth/identity.js';
 import type { AppConfig } from './config/env.js';
 import type { PrismaClient } from './db/prisma.js';
+import { genieRouter } from './genie/genie.routes.js';
 import { mcpRouter } from './mcp/mcp.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { cartRouter } from './modules/cart/cart.routes.js';
@@ -25,6 +28,8 @@ export interface AppDependencies {
   logger: Logger;
   prisma: PrismaClient;
   auth: Auth;
+  /** Test hooks: a scripted model instead of Gemini, and the URL of /mcp on a random port. */
+  genie?: { model?: LanguageModel | null; mcpUrl?: () => string };
 }
 
 /**
@@ -35,7 +40,7 @@ export interface AppDependencies {
  * (it parses its own bodies, so it goes BEFORE express.json) → body parsing → routes
  * → 404 → error handler (always last).
  */
-export function createApp({ config, logger, prisma, auth }: AppDependencies): Express {
+export function createApp({ config, logger, prisma, auth, genie }: AppDependencies): Express {
   const app = express();
 
   // Railway terminates TLS at a proxy; trust exactly one hop so req.ip is the real client.
@@ -84,6 +89,24 @@ export function createApp({ config, logger, prisma, auth }: AppDependencies): Ex
   app.use('/api/orders', authenticate, requireAuth, ordersRouter(prisma, config));
   // MCP (Streamable HTTP, bearer only): thin adapter over the same services as the REST API.
   app.use('/mcp', mcpRouter({ prisma, config, logger }));
+  // Genie reaches commerce only through /mcp over HTTP (see genie/mcp-connection.ts).
+  const genieModel =
+    genie?.model !== undefined
+      ? genie.model
+      : config.GEMINI_API_KEY
+        ? createGoogle({ apiKey: config.GEMINI_API_KEY })(config.GEMINI_MODEL)
+        : null;
+  const mcpUrl =
+    genie?.mcpUrl ?? (() => config.MCP_INTERNAL_URL ?? `http://127.0.0.1:${config.PORT}/mcp`);
+  app.use(
+    '/api/genie',
+    authenticate,
+    requireAuth,
+    genieRouter(
+      { prisma, config, logger, model: genieModel, mcpUrl, cooldownMs: config.GENIE_COOLDOWN_MS },
+      config.GENIE_RATE_LIMIT_PER_MINUTE,
+    ),
+  );
   // Catalogue is public; `authenticate` only personalises it when credentials are present.
   app.use('/api', authenticate, catalogRouter(prisma, config));
 

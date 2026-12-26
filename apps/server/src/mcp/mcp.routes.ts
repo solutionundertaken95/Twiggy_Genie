@@ -2,7 +2,7 @@ import type { IncomingMessage } from 'node:http';
 import { Router, type RequestHandler } from 'express';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { Logger } from 'pino';
-import { verifyAccessToken } from '../auth/access-tokens.js';
+import { verifyAccessToken, type VerifiedToken } from '../auth/access-tokens.js';
 import type { PrismaClient } from '../db/prisma.js';
 import { unauthenticated } from '../lib/errors.js';
 import type { CheckoutConfig } from '../modules/orders/checkout.service.js';
@@ -18,6 +18,17 @@ export interface McpRouteDependencies {
  * /mcp only accepts our bearer tokens (never the web session cookie): MCP clients are
  * programs, and a cookie would let any page the user visits drive their cart.
  */
+const GENIE_LABEL = /^conversation:([0-9a-f-]{36})$/;
+
+/**
+ * Genie's short-lived tokens are issued for one conversation and carry its id in their label
+ * (written by our own code, never by a client), so its tool calls can be logged against it.
+ */
+function genieConversationId(token: VerifiedToken): string | null {
+  if (token.kind !== 'GENIE' || !token.label) return null;
+  return GENIE_LABEL.exec(token.label)?.[1] ?? null;
+}
+
 function requireBearer(prisma: PrismaClient): RequestHandler {
   return async (req, res, next) => {
     const match = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization ?? '');
@@ -31,6 +42,7 @@ function requireBearer(prisma: PrismaClient): RequestHandler {
       );
     }
     req.auth = { userId: verified.userId, method: 'bearer', tokenKind: verified.kind };
+    res.locals.genieConversationId = genieConversationId(verified);
     next();
   };
 }
@@ -55,6 +67,7 @@ export function mcpRouter({ prisma, config, logger }: McpRouteDependencies): Rou
       logger,
       userId: auth.userId,
       source: auth.tokenKind === 'GENIE' ? 'GENIE' : 'EXTERNAL_MCP',
+      conversationId: (res.locals.genieConversationId as string | null | undefined) ?? null,
     });
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,

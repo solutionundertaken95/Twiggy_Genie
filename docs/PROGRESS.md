@@ -61,9 +61,15 @@ Evidence (2026-12-26): typecheck, lint, build and format:check exit 0. `mcp-tool
 
 ## Phase 6 — Genie
 
-- [ ] Gemini via AI SDK, MCP client over HTTP
-- [ ] Conversation state, persistence, consent controller
-- [ ] Streaming + tool activity parts, limits/timeouts
+- [x] `POST /api/genie/chat` (AI SDK 7 `streamText` + UI message stream over SSE; cookie or bearer). Model = `GEMINI_MODEL`, default `gemini-3.8-flash` (newest stable Flash model listed for the key on 2026-12-26)
+- [x] Genie reaches commerce only through `@ai-sdk/mcp` over real HTTP to `/mcp`, with a per-turn GENIE token (bound to the conversation, revoked after the turn); its calls appear in `ToolCallLog` with source GENIE + conversationId
+- [x] Consent controller (`genie/consent.ts`): `place_order` is never offered to the model; the host places an order only for a Confirm click or a standalone "yes" to a pending preview; ₹2,000+ second confirmation; stale previews are re-previewed, never ordered
+- [x] Pinned arguments: `allow_over_budget` comes only from the user's approval click; `update_constraints` can only tighten the conversation cap; confirmation ids never reach the model, the browser or the transcript
+- [x] Conversation state (numbered dishes for "the second one", pending preview, caps) + message persistence; conversations API (list / get / delete, owner-only)
+- [x] Limits: step limit, whole-turn deadline, per-tool timeout, 1 retry, per-user rate limit; timeouts answer the user instead of going silent; cooldown pauses model calls after a provider overload/timeout (saves quota)
+- [ ] Live multi-turn run with real Gemini (`npm run genie:try -w @twiggy/server`): NOT yet successful — see evidence
+
+Evidence (2026-12-26): typecheck, lint, build and format:check exit 0. Genie suites with a scripted mock model (no Gemini calls): genie-consent, genie-cooldown, genie (real MCP over HTTP + Neon test DB) and env: 52/52 passed. The timeout test first reproduced the bug (empty reply after a timeout) and passed after the fix. Live check on 2026-12-26: Gemini was overloaded — turn 1 got HTTP 503 "high demand" on all attempts (user saw the friendly error), turns 2–5 hit the 60 s deadline with empty replies (the bug since fixed). A one-word direct prompt also failed (`gemini-3.8-flash` timeout at 30 s, `gemini-3.5-flash` 503). No live turn has succeeded yet.
 
 ## Phase 7 — Frontend (11 pages)
 

@@ -3,7 +3,7 @@ import { Writable } from 'node:stream';
 import { pino, type Logger } from 'pino';
 import request from 'supertest';
 import { afterAll } from 'vitest';
-import { createApp } from '../src/app.js';
+import { createApp, type AppDependencies } from '../src/app.js';
 import { createAuth } from '../src/auth/auth.js';
 import { parseEnv, type AppConfig } from '../src/config/env.js';
 import { createPrisma, type PrismaClient } from '../src/db/prisma.js';
@@ -52,12 +52,16 @@ export function captureLogger(): { logger: Logger; lines: string[] } {
   return { logger, lines };
 }
 
-export function createTestApp(overrides: NodeJS.ProcessEnv = {}) {
+export function createTestApp(
+  overrides: NodeJS.ProcessEnv = {},
+  genie: AppDependencies['genie'] = { model: null },
+) {
   const config = testConfig(overrides);
   const prisma = testPrisma();
   const { logger, lines } = captureLogger();
   const auth = createAuth(prisma, config);
-  const app = createApp({ config, logger, prisma, auth });
+  // Tests never call the real Gemini API: Genie is off unless a test passes a scripted model.
+  const app = createApp({ config, logger, prisma, auth, genie });
   return { app, prisma, config, logLines: lines };
 }
 

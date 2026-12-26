@@ -53,9 +53,21 @@ const envSchema = z.object({
   ORDER_PREPARE_AFTER_SECONDS: z.coerce.number().int().min(1).default(20),
   ORDER_DISPATCH_AFTER_SECONDS: z.coerce.number().int().min(1).default(40),
   ORDER_DELIVER_AFTER_SECONDS: z.coerce.number().int().min(1).default(40),
-  // Required from Phase 6 (Genie). Optional now so the commerce API runs without AI.
+  // Genie. Without a key the commerce API and MCP still work; /api/genie answers 503.
   GEMINI_API_KEY: optionalString,
-  GEMINI_MODEL: optionalString,
+  // Newest stable (non-preview) Flash model available to the key, checked on 2026-12-26.
+  GEMINI_MODEL: optionalString.transform((value) => value ?? 'gemini-3.8-flash'),
+  // Where Genie reaches our own MCP server. Defaults to this process: http://127.0.0.1:PORT/mcp.
+  MCP_INTERNAL_URL: z
+    .url({ protocol: /^https?$/ })
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+  GENIE_MAX_STEPS: z.coerce.number().int().min(1).max(20).default(8),
+  GENIE_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(300_000).default(60_000),
+  GENIE_TOOL_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(120_000).default(20_000),
+  GENIE_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(1000).default(20),
+  // After Gemini is overloaded or times out, skip model calls for this long (0 = never pause).
+  GENIE_COOLDOWN_MS: z.coerce.number().int().min(0).max(600_000).default(60_000),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;

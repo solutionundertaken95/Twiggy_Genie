@@ -17,6 +17,8 @@ export interface ToolContext {
   logger: Logger;
   userId: string;
   source: ToolSource;
+  /** Set for Genie's calls, so the audit log can show the tool calls of one conversation. */
+  conversationId?: string | null;
 }
 
 /** A tool's successful outcome: structured data for programs, one sentence for people and LLMs. */
@@ -126,6 +128,7 @@ async function recordToolCall(
     await ctx.prisma.toolCallLog.create({
       data: {
         userId: ctx.userId,
+        conversationId: ctx.conversationId ?? null,
         source: ctx.source,
         toolName: entry.toolName,
         input: JSON.parse(JSON.stringify(redactInput(entry.input))) as object,
