@@ -60,5 +60,41 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     );
   }
 
-  return (body as { data: T }).data;
+  // 204 No Content (e.g. DELETE) has no body.
+  return (body as { data: T } | undefined)?.data as T;
+}
+
+/** POST/PATCH/DELETE with an optional JSON body. */
+export function apiSend<T>(
+  method: 'POST' | 'PATCH' | 'DELETE',
+  path: string,
+  body?: unknown,
+): Promise<T> {
+  return apiFetch<T>(path, {
+    method,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+/** Builds a query string, skipping empty values. Arrays become comma lists. */
+export function toQueryString(
+  params: Record<string, string | number | boolean | string[] | null | undefined>,
+): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === '') continue;
+    if (Array.isArray(value)) {
+      if (value.length > 0) search.set(key, value.join(','));
+    } else {
+      search.set(key, String(value));
+    }
+  }
+  const text = search.toString();
+  return text ? `?${text}` : '';
+}
+
+/** A user-facing message for any error thrown by a query or mutation. */
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiRequestError) return error.message;
+  return 'Something went wrong. Please try again.';
 }

@@ -7,3 +7,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
+
+// jsdom does not implement scrolling.
+Element.prototype.scrollIntoView = () => {};

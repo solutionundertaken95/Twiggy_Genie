@@ -73,6 +73,19 @@ Evidence (2026-12-26): typecheck, lint, build and format:check exit 0. Genie sui
 
 ## Phase 7 — Frontend (11 pages)
 
+Verified 2026-12-26 (on the Zscaler network).
+
+- [x] 11 pages wired to the real REST API: Landing `/`, Login/Sign-up `/login`, Onboarding `/onboarding`, Discover `/restaurants`, Restaurant menu `/restaurants/:id`, Cart `/cart`, Checkout `/checkout`, Orders `/orders`, Order tracking `/orders/:ref`, Profile + addresses `/profile`, Genie `/genie/:conversationId?` (plus 404).
+- [x] Route guards: signed-out users go to `/login?next=…` (open-redirect safe); profiles without city and diet go to `/onboarding`.
+- [x] Safety shown in the UI: hidden-unsafe-dish count, unsafe dishes disabled with the server's reason. Cart conflict and over-budget need a dialog click (retried with `replaceCart` / `allowOverBudget`). Checkout uses preview → confirmationId → place, with the ₹2,000 second confirmation, auto re-preview on stale confirmations and an expiry countdown.
+- [x] Genie UI: the AI SDK UI message stream is parsed (`sse.ts` + `readUIMessageStream`), with tool-activity chips and order preview / approval / placed cards. Confirm and approve are button **actions**, and only the latest card can be acted on while the server still has it pending.
+- [x] Order tracking polls every 3 s while the order is active (SSE comes in Phase 8).
+- [x] Web unit/component tests: 7 files, **17/17 passed** (`npm test -w @twiggy/web`).
+- [x] Playwright (`npm run e2e`, against the dev DB, opening hours off, no Gemini calls): **3/3 passed**, covering landing → discover, sign up → onboarding → add → cart → checkout → place → track → cancel, and a mobile (Pixel 7) layout check.
+- [x] Root `typecheck`, `lint`, `format:check`, `build`: exit 0. Vite warns that the main JS chunk is 711 kB (220 kB gzip).
+- [ ] Server test suite not re-run (no server code changed in this phase).
+- Deviations: shadcn registry unreachable (timeout), so Input/Label/Textarea/Skeleton/NativeSelect/ConfirmDialog were hand-written in shadcn style on `radix-ui`. Toasts use `sonner`. Zustand and Motion are not used yet (server state lives in TanStack Query). Cuisine artwork is gradient + Lucide icon tiles instead of Unsplash photos (decision §16-7 deferred).
+
 ## Phase 8 — Realtime & Good-to-have (SSE, tool trace, preference memory, reorder)
 
 ## Phase 9 — Tests, E2E, Live Evaluation, Failure Analysis

@@ -22,10 +22,12 @@
     "start": "npm run start -w @twiggy/server",
     "db:check": "npm run db:check -w @twiggy/server",
     "db:migrate": "npm run db:migrate -w @twiggy/server --",
-    "db:seed": "npm run db:seed -w @twiggy/server --"
+    "db:seed": "npm run db:seed -w @twiggy/server --",
+    "e2e": "playwright test -c e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "concurrently": "^10.1.0",
     "eslint": "^10.17.0",
