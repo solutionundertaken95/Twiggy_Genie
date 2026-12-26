@@ -5,8 +5,14 @@
   "buildCommand": "cd ../.. && npm run build:shared && npm run build -w @twiggy/web",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://REPLACE-WITH-RAILWAY-DOMAIN/api/:path*" },
-    { "source": "/mcp", "destination": "https://REPLACE-WITH-RAILWAY-DOMAIN/mcp" },
+    {
+      "source": "/api/:path*",
+      "destination": "https://twiggyserver-production-479c70d3.up.railway.app/api/:path*"
+    },
+    {
+      "source": "/mcp",
+      "destination": "https://twiggyserver-production-479c70d3.up.railway.app/mcp"
+    },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

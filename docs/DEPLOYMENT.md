@@ -79,6 +79,7 @@ npm run eval -- --mode genie --intents 1,4 --max-model-calls 8 --steps-per-turn 
    TRUST_PROXY_HOPS=2
    GEMINI_API_KEY=<key>
    GEMINI_MODEL=gemini-3.8-flash
+   GEMINI_FALLBACK_MODEL=gemini-2.5-flash
    ENFORCE_OPENING_HOURS=false
    SIMULATOR_ENABLED=true
    ```
