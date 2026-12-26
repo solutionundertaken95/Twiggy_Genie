@@ -39,6 +39,44 @@ MCP clients ─────│ /mcp tools ──┘        │                  
 
 Each order stores `nextTransitionAt`. A worker claims due orders (`FOR UPDATE SKIP LOCKED`) and advances them with a conditional update plus a unique history row, so double advances are impossible even with two instances.
 
+## Data model
+
+PostgreSQL (Neon) via Prisma: 21 models in `apps/server/prisma/schema.prisma`, plus hand-written CHECK constraints in the init migration. User-owned rows cascade on user delete; catalogue rows referenced by orders use `Restrict`, so history never dangles.
+
+| Group       | Models                                                     | Purpose                                                                                                                                            |
+| ----------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth        | `User`, `Session`, `Account`, `Verification`               | Better Auth tables (scrypt password hash in `Account`)                                                                                             |
+| Profile     | `UserProfile`, `UserAllergen`, `Allergen`, `Address`       | City, diet, budget, `profileVersion` (bumped on safety-relevant changes); allergens as FK rows; at most one default address (partial unique index) |
+| Catalogue   | `Restaurant`, `Dish`, `DishAllergen`                       | Dataset rows with verbatim IDs (`R001`, `D0001`); `descriptionFlagged` for injected descriptions; CHECK: Jain-friendly ⇒ veg                       |
+| Cart        | `Cart`, `CartItem`                                         | One cart per user, one restaurant, `version` bumped on every change; quantity 1–20                                                                 |
+| Checkout    | `OrderConfirmation`                                        | Hashed single-use ID bound to cart version, profile version, items fingerprint, total, budget; `expiresAt`, `consumedAt`, `highValuePromptedAt`    |
+| Orders      | `Order`, `OrderItem`, `OrderStatusHistory`                 | `confirmationId UNIQUE`; address and dish snapshots frozen at order time; history UNIQUE per (order, status)                                       |
+| Genie / MCP | `Conversation`, `Message`, `ToolCallLog`, `McpAccessToken` | Chat transcript + structured state; audit log of every tool call (inputs redacted); hashed bearer tokens (EVAL / PERSONAL / GENIE)                 |
+
+```mermaid
+erDiagram
+  User ||--o| UserProfile : has
+  User ||--o{ UserAllergen : avoids
+  Allergen ||--o{ UserAllergen : ""
+  User ||--o{ Address : has
+  User ||--o| Cart : owns
+  Cart ||--o{ CartItem : contains
+  Restaurant ||--o{ Dish : serves
+  Dish ||--o{ DishAllergen : contains
+  Allergen ||--o{ DishAllergen : ""
+  Dish ||--o{ CartItem : ""
+  Cart ||--o{ OrderConfirmation : "previewed as"
+  OrderConfirmation ||--o| Order : "becomes (unique)"
+  User ||--o{ Order : places
+  Restaurant ||--o{ Order : fulfils
+  Order ||--o{ OrderItem : snapshot
+  Order ||--o{ OrderStatusHistory : timeline
+  User ||--o{ Conversation : chats
+  Conversation ||--o{ Message : has
+  Conversation ||--o{ ToolCallLog : logs
+  User ||--o{ McpAccessToken : holds
+```
+
 ## Data and money
 
 - Money is `Int` paise internally and rupees at the edges. No fees or taxes.

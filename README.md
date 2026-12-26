@@ -35,6 +35,14 @@ npm run dev                   # API on :4000, web on :5173 (proxying /api)
 
 Without `GEMINI_API_KEY` everything works except Genie (503 `GENIE_UNAVAILABLE`).
 
+## Test logins
+
+There are no shared demo credentials in the repository (none are seeded, and none are committed).
+
+- **Web app:** open `/login`, choose **Create account**, and sign up with any email and a password of 8+ characters. You are signed in straight away and taken to onboarding (pick a city and diet; allergens and budget are optional). Use a different email for each test user.
+- **MCP / evaluator:** no login needed. `POST /api/eval/token` (see below) creates a fresh, isolated, already-onboarded user and returns a bearer token for `/mcp`. Evaluation users have no password and cannot sign in to the web app.
+- **Personal MCP token:** a signed-in user can create one under **Profile → Connect an MCP client** (shown once, revocable).
+
 ## Evaluator contract
 
 ```bash
@@ -58,6 +66,49 @@ Use the token as `Authorization: Bearer <token>` on `POST /mcp`. Dataset IDs are
 | `npm run test:eval`                                                                  | eval grading unit tests                                         |
 | `npm run genie:try -w @twiggy/server`                                                | 5-turn live Genie check (spends Gemini quota)                   |
 | `npm run db:check` / `db:migrate` / `db:seed`                                        | database                                                        |
+
+## Feature status
+
+Status reflects verified runs recorded in [docs/PROGRESS.md](docs/PROGRESS.md).
+
+| Feature                                                                 | Status                       | Evidence / notes                                                                                                                   |
+| ----------------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-up, sign-in, sessions, onboarding, addresses                       | Done                         | Server auth/profile tests; Playwright sign-up → onboarding                                                                         |
+| Restaurant search, filters, menus, ETA                                  | Done                         | Catalogue tests                                                                                                                    |
+| Cart (one restaurant, quantity, replace, budget approval)               | Done                         | Cart tests, including concurrent changes                                                                                           |
+| Safety engine (diet, allergens, city, closed, budget)                   | Done                         | Unit + integration tests; guard eval below                                                                                         |
+| Checkout: preview → confirmation ID → place, ₹2,000 second confirmation | Done                         | Order tests, incl. two concurrent placements → exactly one order                                                                   |
+| Order simulator, live tracking (SSE), cancel, history, reorder          | Done                         | Simulator/realtime tests; Playwright sees "Accepted" live                                                                          |
+| `POST /api/eval/token`                                                  | Done                         | Tests + curl against the built server                                                                                              |
+| MCP server, 15 tools, bearer auth                                       | Done                         | Real MCP SDK client over HTTP (21 tests)                                                                                           |
+| MCP Inspector session                                                   | Not done                     | Manual check still to do                                                                                                           |
+| Genie agent (consent controller, pinned arguments, cards, tool trace)   | Done (mock-model tested)     | Tests use a scripted model, real MCP and a real test DB; no Gemini calls                                                           |
+| Genie with live Gemini                                                  | Partial                      | Early runs hit provider overload/timeouts; with `GEMINI_FALLBACK_MODEL` (`gemini-2.5-flash`) Genie answers in manual use           |
+| Guard eval (40 intents, no LLM)                                         | Done                         | 40/40 pass, 0 unsafe dishes shown of 1,972, 35/35 unsafe adds refused (`eval/results/2026-12-26T08-24-33-488Z-guard.md`)           |
+| Live Genie eval (graded, with latency/tokens/cost)                      | Not done                     | No successful graded run yet; no latency or cost figures are claimed                                                               |
+| Web app (11 pages, mobile layout)                                       | Done                         | Web tests 19/19, Playwright 4/4                                                                                                    |
+| Deployment (Railway + Vercel + Neon), CI                                | Configured, not yet verified | `railway.json`, `apps/web/vercel.json`, `.github/workflows/ci.yml`; post-deploy checks in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
+
+Known limitations: the realtime hub is per process (a multi-instance deploy would need a shared bus); search filters in application memory (fine for 120 restaurants); in Genie, `cancel_order`, `clear_cart` and `reorder` are callable by the model and are not behind the consent controller (only `place_order` is).
+
+## AI usage log
+
+This project was built with **Claude Code** (Anthropic's coding agent) as the main implementation tool; Genie itself uses **Google Gemini** at runtime.
+
+How it was used:
+
+- **Plan first.** Phase 0 analysed the dataset and produced [docs/PHASE_0_PLAN.md](docs/PHASE_0_PLAN.md) (architecture, schema, safety, MCP, eval). I reviewed it and approved the open decisions before any code was written.
+- **Rules for the agent** in [CLAUDE.md](CLAUDE.md): one phase at a time with a report and my approval after each; no Redis/microservices/multi-agent; verify SDK APIs against installed types; never fabricate test results, eval numbers or deployment status; never handle secrets in chat; no commits without approval.
+- **Ten phases** (foundation → DB & auth → commerce → safety & ordering → MCP → Genie → frontend → realtime → eval → deployment), one commit each. After every phase the agent reported files, decisions and actual test output, and I approved before moving on.
+- **Decisions I made or approved:** Genie reaches commerce only through MCP over HTTP; `place_order` hidden from the model behind a deterministic consent controller; Neon's WebSocket driver (the office proxy blocks Postgres TCP 5432); a fallback Gemini model after repeated overloads; no live LLM calls without my explicit OK.
+
+How AI-generated code was checked:
+
+- Tests against a real Neon test branch (Vitest + Supertest), MCP tests with the official SDK client over real HTTP, Genie tests with a scripted model, Playwright end-to-end, and the guard eval.
+- In Phase 2, three bugs were planted on purpose (eval response shape, address ownership, profile version) to confirm the tests catch them; each was caught.
+- [docs/PROGRESS.md](docs/PROGRESS.md) records only verified evidence, including failures (flaky network runs, the unsuccessful live eval).
+- Real problems found and fixed during review: an empty Genie reply after a model timeout (now an explicit message plus cooldown and fallback), and the eval runner grading turns where the model never answered (now "not graded").
+- The full project was installed, tested (`npm test`, `npm run e2e`) and run on a second machine from a fresh clone.
 
 ## Docs
 
