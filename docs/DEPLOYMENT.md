@@ -41,7 +41,7 @@ A small live eval (at most 8 model calls). Run it with the API started with
 npm run eval -- --mode genie --intents 1,4 --max-model-calls 8 --steps-per-turn 4
 ```
 
-`npm run dev` starts the API with Node's built-in watcher (`node --import tsx --watch`); `tsx watch` hung under `concurrently` on Windows.
+`npm run dev` starts the API with Node's built-in watcher (`node --import tsx --watch-path=./src`, watching only our source: on Windows, watching `node_modules` caused restarts mid-request); `tsx watch` hung under `concurrently`.
 
 ---
 
