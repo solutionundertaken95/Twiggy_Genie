@@ -12,7 +12,9 @@ import { CLIENT_IP_HEADER, type Auth } from './auth/auth.js';
 import { createAuthenticate, requireAuth } from './auth/identity.js';
 import type { AppConfig } from './config/env.js';
 import type { PrismaClient } from './db/prisma.js';
+import { FallbackModel } from './genie/fallback-model.js';
 import { genieRouter } from './genie/genie.routes.js';
+import { ModelCooldown } from './genie/model-cooldown.js';
 import { mcpRouter } from './mcp/mcp.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { cartRouter } from './modules/cart/cart.routes.js';
@@ -152,7 +154,7 @@ export function createApp({
     genie?.model !== undefined
       ? genie.model
       : config.GEMINI_API_KEY
-        ? createGoogle({ apiKey: config.GEMINI_API_KEY })(config.GEMINI_MODEL)
+        ? createGeminiModel(config, logger)
         : null;
   const mcpUrl =
     genie?.mcpUrl ?? (() => config.MCP_INTERNAL_URL ?? `http://127.0.0.1:${config.PORT}/mcp`);
@@ -172,4 +174,19 @@ export function createApp({
   app.use(errorHandler);
 
   return app;
+}
+
+/** GEMINI_MODEL, wrapped with GEMINI_FALLBACK_MODEL when one is configured. */
+function createGeminiModel(config: AppConfig, logger: Logger) {
+  const google = createGoogle({ apiKey: config.GEMINI_API_KEY });
+  const primary = google(config.GEMINI_MODEL);
+  if (!config.GEMINI_FALLBACK_MODEL) return primary;
+  const fallbackId = config.GEMINI_FALLBACK_MODEL;
+  return new FallbackModel(
+    primary,
+    google(fallbackId),
+    new ModelCooldown(config.GENIE_COOLDOWN_MS),
+    config.GENIE_FIRST_RESPONSE_MS,
+    (reason) => logger.warn({ reason, fallback: fallbackId }, 'genie: using fallback model'),
+  );
 }

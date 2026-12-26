@@ -62,6 +62,10 @@ const envSchema = z.object({
   GEMINI_API_KEY: optionalString,
   // Newest stable (non-preview) Flash model available to the key, checked on 2026-12-26.
   GEMINI_MODEL: optionalString.transform((value) => value ?? 'gemini-3.8-flash'),
+  /** Used when GEMINI_MODEL is overloaded or slow, e.g. gemini-2.5-flash. Unset = no fallback. */
+  GEMINI_FALLBACK_MODEL: optionalString,
+  /** How long to wait for the primary model to START answering before using the fallback. */
+  GENIE_FIRST_RESPONSE_MS: z.coerce.number().int().min(2_000).max(120_000).default(15_000),
   // Where Genie reaches our own MCP server. Defaults to this process: http://127.0.0.1:PORT/mcp.
   MCP_INTERNAL_URL: z
     .url({ protocol: /^https?$/ })
