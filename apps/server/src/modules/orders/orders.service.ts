@@ -56,6 +56,36 @@ export async function listOrders(
   };
 }
 
+/**
+ * The order a request means when it doesn't name one ("where is my order?", "order that again").
+ * - `active`: the newest order still on its way, else the newest order of any status.
+ * - `delivered`: the newest delivered order, else the newest order of any status.
+ */
+export async function defaultOrderId(
+  prisma: PrismaClient,
+  userId: string,
+  prefer: 'active' | 'delivered',
+): Promise<string> {
+  const preferred: Prisma.OrderWhereInput =
+    prefer === 'active'
+      ? { userId, status: { notIn: ['DELIVERED', 'CANCELLED'] } }
+      : { userId, status: 'DELIVERED' };
+  const newestFirst = { placedAt: 'desc' } as const;
+  const order =
+    (await prisma.order.findFirst({
+      where: preferred,
+      orderBy: newestFirst,
+      select: { id: true },
+    })) ??
+    (await prisma.order.findFirst({
+      where: { userId },
+      orderBy: newestFirst,
+      select: { id: true },
+    }));
+  if (!order) throw notFound('You have no orders yet');
+  return order.id;
+}
+
 export async function getOrder(
   prisma: PrismaClient,
   userId: string,

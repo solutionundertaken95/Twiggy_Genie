@@ -51,9 +51,13 @@ Evidence (2026-12-25): typecheck, lint, build and format:check exit 0. Phase 4 s
 
 ## Phase 5 — MCP Server
 
-- [ ] `/mcp` Streamable HTTP + bearer auth
-- [ ] 8 mandatory + 7 additional tools with input/output schemas
-- [ ] MCP Inspector session verified; automated MCP client tests
+- [x] `/mcp` Streamable HTTP (`@modelcontextprotocol/sdk` 1.32.3), stateless (new server + transport per POST, JSON responses), bearer only (cookie refused, 401 + `WWW-Authenticate`), GET/DELETE → 405
+- [x] 8 mandatory + 7 additional tools, each with zod input + output schemas and annotations; thin adapters over the existing services (`src/mcp/tools/*`); descriptions never in any output schema; every call written to `ToolCallLog` (confirmation ids redacted)
+- [x] Conversation spending cap (`max_total_rupees`) threaded into cart changes, `view_cart` and preview; stored on the confirmation so placement enforces it
+- [x] Automated MCP client tests: real SDK `Client` over HTTP on a random port (`test/mcp.test.ts`, 21 tests) + unit tests (`test/mcp-tool-kit.test.ts`, 7)
+- [ ] MCP Inspector session (manual, not yet done)
+
+Evidence (2026-12-26): typecheck, lint, build and format:check exit 0. `mcp-tool-kit` + `mcp` suites: 28/28 passed in the first run (140 s). Smoke test against the built server on Neon dev with curl: `tools/list` returns 15 tools, `get_menu R001` and `add_to_cart D0001` succeed with an eval token, no token → 401. Regression run of cart/orders/order-rules: 39/40; the failure was the 5-way concurrent cart test again (`failHandshake` from the Neon WebSocket through the office proxy). Run on its own it failed once more and then passed with unchanged code. A full `npm test` run was not done this phase.
 
 ## Phase 6 — Genie
 

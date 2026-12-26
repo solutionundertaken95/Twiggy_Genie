@@ -128,7 +128,7 @@ function throwFirstViolation(violations: ReturnType<typeof evaluateCart>): void 
 export async function previewOrder(
   prisma: PrismaClient,
   userId: string,
-  input: CheckoutPreviewInput,
+  input: CheckoutPreviewInput & { maxTotalPaise?: number },
   config: CheckoutConfig,
   now = new Date(),
 ): Promise<OrderPreviewDto> {
@@ -136,7 +136,8 @@ export async function previewOrder(
   const state = await loadCheckoutState(prisma, userId, config, centroids, now);
   throwFirstViolation(state.violations);
 
-  const cap = effectiveBudgetPaise(state.viewer.budgetPaise);
+  // A conversation cap (if any) is stored on the confirmation, so placement enforces it too.
+  const cap = effectiveBudgetPaise(state.viewer.budgetPaise, input.maxTotalPaise);
   const overBudget = cap != null && state.subtotalPaise > cap;
   if (overBudget && !input.allowOverBudget) {
     throw new AppError(

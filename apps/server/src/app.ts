@@ -9,6 +9,7 @@ import type { Auth } from './auth/auth.js';
 import { createAuthenticate, requireAuth } from './auth/identity.js';
 import type { AppConfig } from './config/env.js';
 import type { PrismaClient } from './db/prisma.js';
+import { mcpRouter } from './mcp/mcp.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { cartRouter } from './modules/cart/cart.routes.js';
 import { catalogRouter } from './modules/catalog/catalog.routes.js';
@@ -81,6 +82,8 @@ export function createApp({ config, logger, prisma, auth }: AppDependencies): Ex
   app.use('/api/cart', authenticate, requireAuth, cartRouter(prisma, config));
   app.use('/api/checkout', authenticate, requireAuth, checkoutRouter(prisma, config));
   app.use('/api/orders', authenticate, requireAuth, ordersRouter(prisma, config));
+  // MCP (Streamable HTTP, bearer only): thin adapter over the same services as the REST API.
+  app.use('/mcp', mcpRouter({ prisma, config, logger }));
   // Catalogue is public; `authenticate` only personalises it when credentials are present.
   app.use('/api', authenticate, catalogRouter(prisma, config));
 

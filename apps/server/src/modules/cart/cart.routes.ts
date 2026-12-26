@@ -46,7 +46,7 @@ export function cartRouter(prisma: PrismaClient, config: CatalogConfig): Router 
       dishIdParam(req.params.dishId),
       quantity,
       config,
-      allowOverBudget,
+      { allowOverBudget },
     );
     res.json({ data: await cart.getCart(prisma, userId, config) });
   });
@@ -67,7 +67,7 @@ export function cartRouter(prisma: PrismaClient, config: CatalogConfig): Router 
       newDishId,
       quantity,
       config,
-      allowOverBudget,
+      { allowOverBudget },
     );
     res.json({ data: await cart.getCart(prisma, userId, config) });
   });

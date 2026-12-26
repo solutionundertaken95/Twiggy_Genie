@@ -84,6 +84,7 @@ Server tests run against the Neon **test** branch (`TEST_DATABASE_URL`); global 
 - `.gitattributes` forces LF: migration checksums are SHA-256 of the file bytes, so line-ending changes would break them.
 - Ordering rules live in `apps/server/src/safety/order-rules.ts` (`checkDishOrderable`, `evaluateCart`, `effectiveBudgetPaise`); cart changes, preview, placement and reorder all call them. Checkout is `POST /api/checkout/preview` → `POST /api/orders {confirmationId, confirmHighValue?}`.
 - The order simulator runs in-process from `src/index.ts` (`SIMULATOR_ENABLED`, `ORDER_*_AFTER_SECONDS`). Tests never start it; they call `advanceDueOrders(prisma, config, now)` with a chosen `now`.
+- MCP: `src/mcp/` — `mcp.routes.ts` (bearer-only, stateless Streamable HTTP, JSON responses), `server.ts` (per-request `McpServer` bound to the token's user), `tools/*.tools.ts`, `output.ts` (snake_case output schemas + mappers), `tool-kit.ts` (`runTool`: error mapping, `ToolCallLog`). Tool errors are `isError` with JSON `{error:{code,message,retryable,next_step?}}` in the TEXT content, because clients validate `structuredContent` against the success outputSchema.
 - Auth: Better Auth is mounted at `/api/auth/*splat` BEFORE `express.json()`. `createAuthenticate` resolves identity from `Bearer tg_…` (hashed McpAccessToken) or the session cookie; an invalid bearer never falls back to the cookie.
 
 ## Conventions

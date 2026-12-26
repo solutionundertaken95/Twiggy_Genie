@@ -122,10 +122,10 @@ async function assertBudget(
   cartId: string,
   previousSubtotalPaise: number,
   viewer: Viewer,
-  allowOverBudget: boolean,
+  budget: BudgetOptions,
 ): Promise<void> {
-  const cap = effectiveBudgetPaise(viewer.budgetPaise);
-  if (cap == null || allowOverBudget) return;
+  const cap = effectiveBudgetPaise(viewer.budgetPaise, budget.maxTotalPaise);
+  if (cap == null || budget.allowOverBudget) return;
   const items = await tx.cartItem.findMany({
     where: { cartId },
     include: { dish: { select: { pricePaise: true } } },
@@ -146,6 +146,17 @@ async function releaseRestaurantIfEmpty(tx: Tx, cartId: string): Promise<void> {
   if ((await tx.cartItem.count({ where: { cartId } })) === 0) {
     await tx.cart.update({ where: { id: cartId }, data: { restaurantId: null } });
   }
+}
+
+/**
+ * How a cart change is checked against spending limits.
+ * - `maxTotalPaise`: an extra cap for this conversation (e.g. "keep it under ₹500" told to
+ *   Genie). It can only tighten the profile budget, never loosen it.
+ * - `allowOverBudget`: the user explicitly agreed to go over.
+ */
+export interface BudgetOptions {
+  allowOverBudget?: boolean;
+  maxTotalPaise?: number;
 }
 
 // ─────────────── Read model ───────────────
@@ -177,6 +188,7 @@ export async function getCart(
   userId: string,
   config: CatalogConfig,
   now = new Date(),
+  maxTotalPaise?: number,
 ): Promise<CartDto> {
   const viewer = await loadViewer(prisma, userId);
   const cart = await prisma.cart.upsert({
@@ -243,17 +255,18 @@ export async function getCart(
   }
 
   let budget: CartDto['budget'] = null;
-  if (viewer.budgetPaise != null) {
-    const exceeded = subtotalPaise > viewer.budgetPaise;
+  const cap = effectiveBudgetPaise(viewer.budgetPaise, maxTotalPaise);
+  if (cap != null) {
+    const exceeded = subtotalPaise > cap;
     budget = {
-      limitRupees: paiseToRupees(viewer.budgetPaise),
-      remainingRupees: paiseToRupees(Math.max(viewer.budgetPaise - subtotalPaise, 0)),
+      limitRupees: paiseToRupees(cap),
+      remainingRupees: paiseToRupees(Math.max(cap - subtotalPaise, 0)),
       exceeded,
     };
     if (exceeded)
       warnings.push({
         code: 'OVER_BUDGET',
-        message: `Your cart is over your ₹${paiseToRupees(viewer.budgetPaise)} budget`,
+        message: `Your cart is over your ₹${paiseToRupees(cap)} budget`,
       });
   }
 
@@ -273,11 +286,10 @@ export async function getCart(
 
 // ─────────────── Mutations ───────────────
 
-export interface AddItemOptions {
+export interface AddItemOptions extends BudgetOptions {
   dishId: string;
   quantity: number;
   replaceCart: boolean;
-  allowOverBudget: boolean;
 }
 
 export async function addItem(
@@ -328,7 +340,7 @@ export async function addItem(
       update: { quantity },
     });
     await tx.cart.update({ where: { id: cart.id }, data: { restaurantId: dish.restaurantId } });
-    await assertBudget(tx, cart.id, subtotalOf(cart.items), viewer, input.allowOverBudget);
+    await assertBudget(tx, cart.id, subtotalOf(cart.items), viewer, input);
   }, CART_TX);
 }
 
@@ -338,7 +350,7 @@ export async function updateItemQuantity(
   dishId: string,
   quantity: number,
   config: CatalogConfig,
-  allowOverBudget = false,
+  budget: BudgetOptions = {},
   now = new Date(),
 ): Promise<void> {
   if (quantity !== 0) assertQuantity(quantity);
@@ -358,7 +370,7 @@ export async function updateItemQuantity(
     if (quantity > item.quantity)
       assertDishOrderable(viewer, await loadDish(tx, dishId), config, now);
     await tx.cartItem.update({ where: { id: item.id }, data: { quantity } });
-    await assertBudget(tx, cart.id, subtotalOf(cart.items), viewer, allowOverBudget);
+    await assertBudget(tx, cart.id, subtotalOf(cart.items), viewer, budget);
   }, CART_TX);
 }
 
@@ -384,7 +396,7 @@ export async function replaceItem(
   newDishId: string,
   quantity: number | undefined,
   config: CatalogConfig,
-  allowOverBudget = false,
+  budget: BudgetOptions = {},
   now = new Date(),
 ): Promise<void> {
   if (quantity !== undefined) assertQuantity(quantity);
@@ -427,7 +439,7 @@ export async function replaceItem(
       create: { cartId: cart.id, dishId: newDishId, quantity: merged },
       update: { quantity: merged },
     });
-    await assertBudget(tx, cart.id, subtotalOf(cart.items), viewer, allowOverBudget);
+    await assertBudget(tx, cart.id, subtotalOf(cart.items), viewer, budget);
   }, CART_TX);
 }
 
@@ -499,7 +511,7 @@ export async function reorderIntoCart(
       data: { restaurantId: accepted[0]!.restaurantId },
     });
     // previous subtotal 0: the cart was replaced, so any total above the cap needs approval.
-    await assertBudget(tx, cart.id, 0, viewer, allowOverBudget);
+    await assertBudget(tx, cart.id, 0, viewer, { allowOverBudget });
   }, CART_TX);
   return skipped;
 }
