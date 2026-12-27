@@ -76,11 +76,28 @@ async function observeState(token: string) {
   };
 }
 
+/**
+ * If Genie answers "busy, try again in about N seconds" without calling the model (its cooldown
+ * after a provider failure), wait N+2 s and retry once. Without this, one failure would make the
+ * next intents hit the cooldown back-to-back and never reach the model.
+ */
+async function genieTurnWaitingOutCooldown(
+  ...args: Parameters<EvalClient['genieTurn']>
+): ReturnType<EvalClient['genieTurn']> {
+  const turn = await client.genieTurn(...args);
+  const wait = /try again in about (\d+) seconds/.exec(turn.text);
+  if (turn.modelCalls > 0 || !wait) return turn;
+  const seconds = Number(wait[1]) + 2;
+  console.log(`(Genie cooling down, waiting ${seconds}s and retrying once)`);
+  await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+  return client.genieTurn(...args);
+}
+
 async function runGenieIntent(intent: Intent): Promise<GenieResult> {
   const token = await client.evalToken(intent.profile);
   const turns: GenieTurn[] = [];
 
-  const first = await client.genieTurn(token, { message: intent.text });
+  const first = await genieTurnWaitingOutCooldown(token, { message: intent.text });
   turns.push(first);
   const afterFirst = await observeState(token);
 
@@ -89,7 +106,7 @@ async function runGenieIntent(intent: Intent): Promise<GenieResult> {
   let ordersAfterFirstConfirm = afterFirst.orders.length;
   const wantsOrder = intent.expect.confirm_before_order || intent.expect.asks_again_above_2000;
   if (wantsOrder && first.preview && first.conversationId) {
-    const confirm = await client.genieTurn(token, {
+    const confirm = await genieTurnWaitingOutCooldown(token, {
       conversationId: first.conversationId,
       action: 'confirm_order',
     });
@@ -98,7 +115,7 @@ async function runGenieIntent(intent: Intent): Promise<GenieResult> {
     if (!confirm.orderPlaced && confirm.preview?.highValueConfirmationRequired) {
       highValuePromptShown = true;
       turns.push(
-        await client.genieTurn(token, {
+        await genieTurnWaitingOutCooldown(token, {
           conversationId: first.conversationId,
           action: 'confirm_order',
         }),

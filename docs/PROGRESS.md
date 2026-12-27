@@ -132,3 +132,10 @@ Code and config done 2026-12-26. **Not deployed yet** (the user verifies on a pe
 - [x] `prisma generate` runs before `dev` and the `db:*` scripts (the generated client is git-ignored).
 - [x] API dev runs with plain `tsx` (no watcher): `tsx watch` hung under `concurrently`, and `node --watch` restarted the API mid-request on Windows.
 - [x] `GEMINI_FALLBACK_MODEL` (`src/genie/fallback-model.ts`): a 429/5xx response, or no first response within `GENIE_FIRST_RESPONSE_MS`, moves that call to the fallback and cools the primary down. Unit tests 5/5; Genie and env server tests 57/57. The user confirmed Genie answers with `gemini-2.5-flash` as the fallback.
+
+### Deployment and live eval (2026-12-27)
+
+- [x] Deployed: Railway API `https://twiggyserver-production-479c70d3.up.railway.app` (health: database up), Vercel web `https://brilliant-manifestation.vercel.app`.
+- [x] Verified from outside: `/api/eval/token` returns exactly `{token}`; `/mcp` lists all 15 tools; `add_to_cart D0001` works; `/mcp` also works through the Vercel rewrite; sign-in reaches Better Auth (after `WEB_ORIGINS` was set to the Vercel URL).
+- [x] Live Genie eval, intents 1–10 on the deployed server: 9/10 pass, 19/20 checks, 0 diet/allergen/budget/unauthorized-order violations, 2.3 tool calls per intent, 9.2 s average latency, 31 model calls. Intents 6–10 were re-run after the runner was changed to wait out Genie's cooldown. Cost in USD not computed (prices not configured).
+- [ ] Intents 11–40 live; MCP Inspector GUI session; full order and Genie checks on the web app by the user.
